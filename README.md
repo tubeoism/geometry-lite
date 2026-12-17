@@ -21,7 +21,7 @@ Bản 0.1 tập trung vào hình lớp 5: hình chữ nhật, hình vuông, tam 
 ## Cài đặt
 
 ```bash
-git clone https://github.com/<tài-khoản>/geometry-lite.git
+git clone https://github.com/tubeoism/geometry-lite.git
 cd geometry-lite
 node --version   # cần >= 22.18
 ```
