@@ -1,0 +1,107 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parse, run, renderSource, GeoError } from "../src/index.ts";
+import { foot, intersectLines, intersectLineCircle, v } from "../src/geom.ts";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const examplesDir = join(here, "..", "examples");
+const near = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
+const pt = (src: string, name: string) => {
+  const p = run(src).points.find((q) => q.name === name);
+  assert.ok(p, `không có điểm ${name}`);
+  return p.p;
+};
+
+test("parser: tách lệnh theo dòng, dấu ; và bỏ chú thích", () => {
+  const plan = parse("A = (0, 0) # gốc\nB = (4, 0); C = (0, 3)\n\n# chỉ chú thích");
+  assert.equal(plan.version, 1);
+  assert.deepEqual(plan.statements.map((s) => [s.line, s.name, s.cmd]), [
+    [1, "A", "point"], [2, "B", "point"], [2, "C", "point"],
+  ]);
+});
+
+test("parser: dấu # trong chuỗi không bị coi là chú thích", () => {
+  const plan = parse('A = (0,0); B = (1,0)\nlabel A B "#1"');
+  const st = plan.statements.at(-1)!;
+  assert.equal(st.cmd, "label");
+  assert.deepEqual(st.args.at(-1), { t: "str", v: "#1" });
+});
+
+test("parser: nhận phân số", () => {
+  const st = parse("M = on A B 1/3").statements[0];
+  const num = st.args.find((t) => t.t === "num");
+  assert.ok(num && num.t === "num");
+  near(num.v, 1 / 3);
+});
+
+test("lỗi báo đúng số dòng", () => {
+  assert.throws(() => run("A = (0,0)\nB = (1,0)\nseg A Z"), (e: unknown) => e instanceof GeoError && e.line === 3);
+  assert.throws(() => parse('label A B "chưa đóng'), (e: unknown) => e instanceof GeoError && e.line === 1);
+});
+
+test("không cho định nghĩa lại một tên", () => {
+  assert.throws(() => run("A = (0,0)\nA = (1,1)"), GeoError);
+});
+
+test("hình học cơ bản: chân đường vuông góc, giao điểm", () => {
+  const h = foot(v(2, 5), v(0, 0), v(4, 0));
+  near(h.x, 2); near(h.y, 0);
+  const x = intersectLines(v(0, 0), v(1, 1), v(0, 4), v(1, -1));
+  near(x.x, 2); near(x.y, 2);
+  assert.throws(() => intersectLines(v(0, 0), v(1, 0), v(0, 1), v(2, 0)));
+  const hits = intersectLineCircle(v(-5, 0), v(1, 0), v(0, 0), 3);
+  assert.equal(hits.length, 2);
+  near(Math.abs(hits[0].x), 3);
+});
+
+test("rect: A trên trái, đi theo chiều kim đồng hồ, đúng kích thước", () => {
+  const src = "rect A B C D size 12 8";
+  const [A, B, C, D] = ["A", "B", "C", "D"].map((n) => pt(src, n));
+  near(B.x - A.x, 12); near(A.y - D.y, 8);
+  near(C.x, B.x); near(C.y, D.y);
+});
+
+test("midpoint, foot, intersect", () => {
+  const src = "rect A B C D size 12 8\nM = midpoint B C\nH = foot A D C\nO = intersect A C B D";
+  const [A, B, C, M, H, O] = ["A", "B", "C", "M", "H", "O"].map((n) => pt(src, n));
+  near(M.x, (B.x + C.x) / 2); near(M.y, (B.y + C.y) / 2);
+  near(H.x, A.x);
+  near(O.x, (A.x + C.x) / 2); near(O.y, (A.y + C.y) / 2);
+});
+
+test("check: đạt và không đạt", () => {
+  const ok = run("triangle A B C base 10 height 7\nM = midpoint A B\nN = midpoint A C\ncheck parallel M N B C");
+  assert.ok(ok.checks.every((c) => c.ok));
+  const bad = run("triangle A B C base 10 height 7\nM = midpoint A B\nN = midpoint A C\ncheck equal M N B C");
+  assert.equal(bad.checks[0].ok, false);
+  assert.equal(bad.checks[0].line, 4);
+});
+
+test("SVG: có kích thước cm, có nhãn điểm và nhãn độ dài", () => {
+  const r = renderSource('rect A B C D size 12 8\nlabel A B "12 cm"');
+  assert.match(r.svg, /^<svg[^>]*width="[\d.]+cm"[^>]*height="[\d.]+cm"/);
+  assert.match(r.svg, />A</);
+  assert.match(r.svg, />12 cm</);
+  assert.ok(r.widthCm > 0 && r.heightCm > 0);
+});
+
+test("SVG: cùng đầu vào cho cùng đầu ra", () => {
+  const src = readFileSync(join(examplesDir, "05-hinh-vuong-quat.geo"), "utf8");
+  assert.equal(renderSource(src).svg, renderSource(src).svg);
+});
+
+test("mọi hình mẫu đều vẽ được và qua hết các phép kiểm tra", () => {
+  const files = readdirSync(examplesDir).filter((f) => f.endsWith(".geo"));
+  assert.ok(files.length >= 10);
+  for (const f of files) {
+    const src = readFileSync(join(examplesDir, f), "utf8");
+    const scene = run(src);
+    for (const c of scene.checks) assert.ok(c.ok, `${f}: ${c.text} (${c.detail})`);
+    const { svg } = renderSource(src);
+    assert.ok(svg.includes("</svg>"), f);
+    assert.ok(!svg.includes("NaN"), `${f} có toạ độ NaN`);
+  }
+});

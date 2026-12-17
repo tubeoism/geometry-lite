@@ -1,0 +1,19 @@
+{
+  "name": "geometry-lite",
+  "version": "0.1.0",
+  "description": "Thư viện vẽ hình học phục vụ ra đề Toán: mô tả hình bằng văn bản, xuất SVG",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "main": "src/index.ts",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "geometry-lite": "src/cli.ts"
+  },
+  "scripts": {
+    "render": "node src/cli.ts examples -o out",
+    "test": "node --test \"test/*.test.ts\""
+  }
+}
