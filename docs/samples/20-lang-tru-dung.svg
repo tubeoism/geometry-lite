@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="6.09cm" height="9.26cm" viewBox="-20.66 -19.53 230.33 350.05">
+<path d="M0,252L36.63,309.87" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M36.63,309.87L189,252" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M189,252L0,252" stroke="#000" stroke-width="1.3" stroke-dasharray="5 3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0,0L36.63,57.87" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M36.63,57.87L189,0" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M189,0L0,0" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M36.63,309.87L36.63,57.87" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0,0L0,252" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M189,252L189,0" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0,252L112.82,280.94" stroke="#000" stroke-width="1.3" stroke-dasharray="5 3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0,0L112.82,280.94" stroke="#000" stroke-width="1.3" stroke-dasharray="5 3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="112.82" cy="280.94" r="2.2" fill="#000"/>
+<text x="-9.87" y="261.53" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">A</text>
+<text x="32.32" y="325.72" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">B</text>
+<text x="197.2" y="265.64" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">C</text>
+<text x="-9.29" y="-3.85" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">A'</text>
+<text x="45.92" y="72.6" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">B'</text>
+<text x="198.29" y="-3.85" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">C'</text>
+<text x="117.13" y="296.78" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">M</text>
+</svg>

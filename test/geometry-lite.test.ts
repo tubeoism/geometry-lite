@@ -117,3 +117,74 @@ test("PNG: đúng chữ ký, đúng số điểm ảnh và ghi 300 dpi", () => {
   assert.equal(png.readUInt32BE(i + 4), Math.round(300 / 0.0254));
   assert.equal(png[i + 12], 1);
 });
+
+// ---------- THPT: hình phẳng ----------
+
+test("trực tâm, trọng tâm, tâm ngoại tiếp, tâm nội tiếp", () => {
+  const src = "A = (1, 6); B = (0, 0); C = (8, 0)\nH = orthocenter A B C\nO = circumcenter A B C\nG = centroid A B C";
+  const H = pt(src, "H");
+  near(H.x, 1); near(H.y, 7 / 6);
+  const O = pt(src, "O");
+  near(O.x, 4); near(O.y, (36 + 1 - 8) / 12);
+  const I = pt("A = (0, 3); B = (0, 0); C = (4, 0)\nI = incenter A B C", "I");
+  near(I.x, 1); near(I.y, 1);
+  assert.ok(run(src + "\ncheck collinear H G O").checks.every((c) => c.ok));
+});
+
+test("tiếp tuyến từ điểm ngoài đường tròn vuông góc với bán kính", () => {
+  const src = "O = (0, 0)\nc = circle center O radius 3\nM = (7, 1)\nA = tangent M c 1\nB = tangent M c 2";
+  for (const n of ["A", "B"]) {
+    const T = pt(src, n);
+    near(Math.hypot(T.x, T.y), 3);
+    near(T.x * (7 - T.x) + T.y * (1 - T.y), 0); // OT · TM = 0
+  }
+});
+
+test("nhãn F1 được viết chỉ số dưới", () => {
+  const { svg } = renderSource("axes -5 5 -4 4\nellipse 4 3 foci F1 F2\ndot F1 F2");
+  assert.match(svg, />F<tspan[^>]*>1<\/tspan>/);
+});
+
+// ---------- Hình không gian ----------
+
+const dashedNear = (svgScene: ReturnType<typeof run>, p: { x: number; y: number }) =>
+  svgScene.prims.filter((q) => q.k === "poly" && q.pts.some((r) => Math.hypot(r.x - p.x, r.y - p.y) < 1e-6)).map((q) => (q as { style: { dashed: boolean } }).style.dashed);
+
+test("hình chóp tứ giác: cạnh khuất tự nét đứt, cạnh thấy nét liền", () => {
+  const sc = run("base A B C D square 6\npyramid S A B C D height 8");
+  const at = (n: string) => sc.points.find((q) => q.name === n)!.p;
+  const dD = dashedNear(sc, at("D"));
+  assert.ok(dD.length >= 3 && dD.every((d) => d), "mọi cạnh qua D phải nét đứt");
+  const dB = dashedNear(sc, at("B"));
+  assert.ok(dB.length >= 3 && dB.every((d) => !d), "mọi cạnh qua B phải nét liền");
+});
+
+test("thiết diện của hình hộp qua ba trung điểm cạnh chung đỉnh B là tam giác", () => {
+  const sc = run("box A B C D A' B' C' D' size 2 2 2\nM = midpoint A B\nN = midpoint B C\nP = midpoint B B'\nsection M N P");
+  assert.equal(sc.fills.at(-1)!.rings[0].length, 3);
+});
+
+test("mặt cầu: nửa trước đường xích đạo nét liền, nửa sau nét đứt", () => {
+  const sc = run("s = sphere center O radius 4");
+  const styles = sc.prims.filter((q) => q.k === "poly").map((q) => (q as { style: { dashed: boolean } }).style.dashed);
+  assert.ok(styles.includes(true) && styles.includes(false));
+});
+
+test("kiểm tra đồng phẳng, vuông góc và song song với mặt phẳng", () => {
+  const ok = run(`base A B C regular 6
+pyramid S A B C height 7 over A
+M = midpoint S B
+N = midpoint S C
+check coplanar M N B C
+check perpplane S A A B C
+check parallelplane M N A B C`).checks;
+  assert.equal(ok.length, 3);
+  assert.ok(ok.every((c) => c.ok));
+  const bad = run("base A B C D square 4\npyramid S A B C D height 5\ncheck perpplane S A A B C\ncheck coplanar S A B C").checks;
+  assert.ok(bad.every((c) => !c.ok));
+});
+
+test("giao điểm đường thẳng với mặt phẳng và hình chiếu lên mặt phẳng", () => {
+  const src = "box A B C D A' B' C' D' size 4 4 4\nX = meetplane A C' plane A' B D\nH = projplane C' A' B D\ncheck coplanar A' B D X\ncheck collinear A X C'\ncheck coplanar A' B D H";
+  assert.ok(run(src).checks.every((c) => c.ok));
+});

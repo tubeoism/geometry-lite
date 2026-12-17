@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="6.96cm" height="5.06cm" viewBox="-16.96 -10.24 263.24 191.38">
+<path d="M0,125.93L230.68,125.93" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M238.36,125.93L228.76,129.45L228.76,122.41Z" fill="#000" stroke="none"/>
+<path d="M22.49,170.9L22.49,7.68" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M22.49,0L26.01,9.6L18.97,9.6Z" fill="#000" stroke="none"/>
+<path d="M44.97,103.44L106.04,62.73" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M112.44,58.47L106.4,66.72L102.49,60.86Z" fill="#000" stroke="none"/>
+<path d="M44.97,103.44L128.05,144.98" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M134.92,148.41L124.76,147.27L127.91,140.97Z" fill="#000" stroke="none"/>
+<path d="M112.44,58.47L202.38,103.44" stroke="#000" stroke-width="1.3" stroke-dasharray="5 3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M134.92,148.41L202.38,103.44" stroke="#000" stroke-width="1.3" stroke-dasharray="5 3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0,128.63L0,123.23" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M44.97,128.63L44.97,123.23" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M67.46,128.63L67.46,123.23" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M89.95,128.63L89.95,123.23" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M112.44,128.63L112.44,123.23" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M134.92,128.63L134.92,123.23" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M157.41,128.63L157.41,123.23" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M179.9,128.63L179.9,123.23" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M202.38,128.63L202.38,123.23" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M224.87,128.63L224.87,123.23" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M19.79,170.9L25.19,170.9" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M19.79,148.41L25.19,148.41" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M19.79,103.44L25.19,103.44" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M19.79,80.95L25.19,80.95" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M19.79,58.47L25.19,58.47" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M19.79,35.98L25.19,35.98" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M19.79,13.49L25.19,13.49" stroke="#000" stroke-width="1" fill="none"/>
+<circle cx="44.97" cy="103.44" r="2.2" fill="#000"/>
+<circle cx="112.44" cy="58.47" r="2.2" fill="#000"/>
+<circle cx="134.92" cy="148.41" r="2.2" fill="#000"/>
+<circle cx="202.38" cy="103.44" r="2.2" fill="#000"/>
+<text x="-4.48" y="141.61" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">−1</text>
+<text x="44.97" y="141.61" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">1</text>
+<text x="67.46" y="141.61" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">2</text>
+<text x="89.95" y="141.61" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">3</text>
+<text x="112.44" y="141.61" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">4</text>
+<text x="134.92" y="141.61" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">5</text>
+<text x="157.41" y="141.61" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">6</text>
+<text x="179.9" y="141.61" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">7</text>
+<text x="202.38" y="141.61" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">8</text>
+<text x="224.87" y="141.61" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">9</text>
+<text x="10.01" y="176.34" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">−2</text>
+<text x="10.01" y="153.85" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">−1</text>
+<text x="14.49" y="108.88" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">1</text>
+<text x="14.49" y="86.39" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">2</text>
+<text x="14.49" y="63.91" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">3</text>
+<text x="14.49" y="41.42" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">4</text>
+<text x="14.49" y="18.93" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">5</text>
+<text x="238.36" y="141.61" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">x</text>
+<text x="14.57" y="5.44" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">y</text>
+<text x="13.95" y="139.9" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">O</text>
+<text x="40.66" y="98.47" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">A</text>
+<text x="112.44" y="54.15" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">B</text>
+<text x="134.92" y="163.61" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">C</text>
+<text x="210.58" y="100.68" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">D</text>
+</svg>

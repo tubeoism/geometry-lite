@@ -1,20 +1,26 @@
 # geometry-lite
 
-Thư viện vẽ hình học phẳng phục vụ ra đề Toán. Anh mô tả hình bằng vài dòng chữ, thư viện tính toạ độ và xuất ra hình SVG đúng kích thước in (đơn vị cm), nét đen trắng, chữ Times, sẵn sàng chèn vào đề.
+Thư viện vẽ hình học phẳng và hình không gian phục vụ ra đề Toán. Anh mô tả hình bằng vài dòng chữ, thư viện tính toạ độ và xuất ra hình SVG đúng kích thước in (đơn vị cm), nét đen trắng, chữ Times, sẵn sàng chèn vào đề.
 
-Bản 0.1 tập trung vào hình lớp 5: hình chữ nhật, hình vuông, tam giác, hình thang, hình bình hành, hình tròn, nửa hình tròn, quạt tròn, lưới ô vuông, phần tô và phần gạch chéo.
+Bản 0.3 có hai nhóm hình:
+
+- **Hình lớp 5:** hình chữ nhật, hình vuông, tam giác, hình thang, hình bình hành, hình tròn, nửa hình tròn, quạt tròn, lưới ô vuông, phần tô và phần gạch chéo.
+- **Hình THPT:** trực tâm, trọng tâm, tâm đường tròn ngoại tiếp và nội tiếp, phân giác, tiếp tuyến, vectơ, hệ trục Oxy, elip, hypebol, parabol; hình chóp, lăng trụ, hình hộp, hình nón, hình trụ, mặt cầu, thiết diện. Cạnh khuất của hình không gian tự vẽ nét đứt.
 
 | | | |
 |:-:|:-:|:-:|
 | ![](docs/samples/01-hcn-trung-diem.svg) | ![](docs/samples/03-hinh-thang-vuong.svg) | ![](docs/samples/05-hinh-vuong-quat.svg) |
 | ![](docs/samples/06-hinh-tron-hinh-vuong-noi-tiep.svg) | ![](docs/samples/07-luoi-o-vuong.svg) | ![](docs/samples/10-duong-trung-binh.svg) |
+| ![](docs/samples/11-tam-giac-duong-thang-euler.svg) | ![](docs/samples/15-elip.svg) | ![](docs/samples/13-tiep-tuyen.svg) |
+| ![](docs/samples/18-chop-tu-giac-deu.svg) | ![](docs/samples/21-hinh-hop-thiet-dien.svg) | ![](docs/samples/22-hinh-non.svg) |
 
 ## Đặc điểm
 
 - **Mô tả bằng văn bản, vẽ theo quan hệ.** Điểm M là trung điểm BC thì luôn nằm giữa BC; đổi kích thước hình chữ nhật, mọi điểm dựng theo nó tự đi theo.
-- **Kiểm tra số liệu.** Lệnh `check` xác nhận ba điểm thẳng hàng, hai đường song song, vuông góc, hai đoạn bằng nhau, điểm nằm trên đường tròn. Đề sai số liệu sẽ bị phát hiện trước khi in.
+- **Kiểm tra số liệu.** Lệnh `check` xác nhận ba điểm thẳng hàng, hai đường song song, vuông góc, hai đoạn bằng nhau, điểm nằm trên đường tròn; trong không gian còn kiểm tra bốn điểm đồng phẳng, đường thẳng vuông góc hoặc song song với mặt phẳng. Đề sai số liệu sẽ bị phát hiện trước khi in.
 - **Báo lỗi theo dòng, bằng tiếng Việt.** Ví dụ: `Dòng 3: không có điểm "Z"`.
-- **Tự đặt nhãn.** Tên điểm và nhãn độ dài được đặt tránh nét vẽ và tránh nhau.
+- **Tự đặt nhãn.** Tên điểm và nhãn độ dài được đặt tránh nét vẽ và tránh nhau. Tên như `F1` được viết thành F₁.
+- **Tự vẽ nét khuất.** Hình không gian được chiếu song song theo kiểu sách giáo khoa; cạnh nào bị mặt khác che thì tự chuyển nét đứt.
 - **Xuất SVG và PNG 300 dpi.** PNG ghi sẵn độ phân giải nên Word chèn vào đúng kích thước cm.
 - **Gọn nhẹ.** Chỉ cần Node.js 22.18 trở lên; mã TypeScript chạy trực tiếp, không cần biên dịch. Gói ngoài duy nhất là `@resvg/resvg-js`, chỉ dùng khi xuất PNG.
 - **Cùng đầu vào cho cùng đầu ra**, nên lưu được file `.geo` cùng đề và vẽ lại bất cứ lúc nào.
@@ -123,6 +129,45 @@ Mỗi lệnh một dòng, hoặc nhiều lệnh trên một dòng cách nhau b�
 
 `VÙNG` là một trong: danh sách điểm `A B C`, `poly A B C`, `circle c`, `sector O A B`, `semicircle A B [flip]`. Ví dụ phần hình vuông nằm ngoài hình tròn nội tiếp: `fill A B C D minus circle c gray`.
 
+### Hình phẳng THPT
+
+| Lệnh | Ý nghĩa |
+| --- | --- |
+| `H = orthocenter A B C` | Trực tâm |
+| `O = circumcenter A B C`, `I = incenter A B C` | Tâm đường tròn ngoại tiếp, nội tiếp |
+| `G = centroid A B C` | Trọng tâm |
+| `c = circumcircle A B C`, `c = incircle A B C` | Vẽ đường tròn ngoại tiếp, nội tiếp |
+| `D = bisector A B C` | Phân giác trong góc ABC cắt AC tại D |
+| `T = tangent P c [1 \| 2]` | Tiếp điểm của tiếp tuyến kẻ từ P tới đường tròn c |
+| `tangent A c` | Vẽ tiếp tuyến tại điểm A thuộc đường tròn c |
+| `vec A B` | Vectơ AB (có mũi tên) |
+| `axes xmin xmax ymin ymax [step s] [numbers] [grid]` | Hệ trục Oxy, vạch chia, ghi số, lưới |
+| `ellipse a b [at x y] [foci F1 F2]` | Elip x²/a² + y²/b² = 1, có thể đặt tên hai tiêu điểm |
+| `hyperbola a b [at x y] [foci F1 F2] [asymptotes] [range Y]` | Hypebol x²/a² − y²/b² = 1, có thể vẽ tiệm cận |
+| `parabola p [at x y] [focus F] [directrix] [range Y]` | Parabol y² = 2px, có thể vẽ đường chuẩn |
+
+### Hình không gian
+
+Toạ độ không gian viết `A = (x, y, z)`: trục x sang phải, trục y hướng vào trong trang, trục z hướng lên. Hình được chiếu song song như sách giáo khoa: mặc định góc 45° và hệ số rút gọn 0,5 trên trục y. Với hình nón, hình trụ, mặt cầu nên dùng `view angle 90 ratio 0.35` để đáy là elip nằm ngang.
+
+| Lệnh | Ý nghĩa |
+| --- | --- |
+| `view [angle d] [ratio k]` | Đổi góc và hệ số rút gọn của phép chiếu (viết trước mọi điểm không gian) |
+| `base A B C D square s` | Đáy hình vuông; cũng có `rect a b`, `parallelogram a b [angle d]` |
+| `base A B C sides a b c`, `base A B C regular s` | Đáy tam giác với BC = a, CA = b, AB = c, hoặc tam giác đều |
+| `base A B C D E regular s` | Đáy đa giác đều |
+| `pyramid S A B C D height h [over H]` | Hình chóp; đỉnh S nằm trên tâm đáy hoặc trên điểm H |
+| `prism A B C A' B' C' height h [shift dx dy]` | Lăng trụ đứng, hoặc lăng trụ xiên khi có `shift` |
+| `box A B C D A' B' C' D' size a b c [at x y z]` | Hình hộp chữ nhật |
+| `cone S O radius r height h [at x y z]` | Hình nón |
+| `cylinder O O' radius r height h [at x y z]` | Hình trụ |
+| `s = sphere center O radius r [at x y z] [noequator]` | Mặt cầu, kèm đường xích đạo |
+| `section M N P [light \| gray \| hatch \| nofill]` | Thiết diện của khối đã vẽ cắt bởi mặt phẳng (MNP) |
+| `X = meetplane A B plane M N P` | Giao điểm đường thẳng AB với mặt phẳng (MNP) |
+| `H = projplane S A B C` | Hình chiếu vuông góc của S lên mặt phẳng (ABC) |
+
+Các lệnh `midpoint`, `on`, `foot`, `intersect`, `center`, `seg`, `path`, `polygon`, `mark right` và `check` dùng được cho cả điểm không gian. Nét liền hay nét đứt được tự chọn; muốn ép thì ghi `seg A B dashed` hoặc `seg A B solid`.
+
 ### Nhãn và ký hiệu
 
 | Lệnh | Ý nghĩa |
@@ -152,10 +197,13 @@ Mỗi lệnh một dòng, hoặc nhiều lệnh trên một dòng cách nhau b�
 | `check perp A B C D` | AB vuông góc CD |
 | `check equal A B C D` | AB = CD |
 | `check oncircle A c` | A nằm trên đường tròn c |
+| `check coplanar A B C D` | Bốn điểm đồng phẳng |
+| `check perpplane A B M N P` | Đường thẳng AB vuông góc với mặt phẳng (MNP) |
+| `check parallelplane A B M N P` | Đường thẳng AB song song (hoặc nằm trong) mặt phẳng (MNP) |
 
 ## Hình mẫu
 
-Thư mục [examples](examples) có 10 bài lớp 5, hình đã vẽ nằm ở [docs/samples](docs/samples):
+Thư mục [examples](examples) có 10 bài lớp 5 và 14 bài THPT, hình đã vẽ nằm ở [docs/samples](docs/samples):
 
 | File | Nội dung |
 | --- | --- |
@@ -169,6 +217,20 @@ Thư mục [examples](examples) có 10 bài lớp 5, hình đã vẽ nằm ở [
 | `08-hinh-binh-hanh` | Hình bình hành và chiều cao |
 | `09-cua-so` | Hình chữ nhật ghép nửa hình tròn |
 | `10-duong-trung-binh` | Đường trung bình của tam giác |
+| `11-tam-giac-duong-thang-euler` | Trực tâm, trọng tâm, tâm ngoại tiếp thẳng hàng |
+| `12-duong-tron-noi-tiep-phan-giac` | Đường tròn nội tiếp, phân giác |
+| `13-tiep-tuyen` | Hai tiếp tuyến kẻ từ một điểm |
+| `14-vecto-oxy` | Vectơ trên hệ trục Oxy |
+| `15-elip` | Elip và hai tiêu điểm |
+| `16-hypebol` | Hypebol và hai đường tiệm cận |
+| `17-parabol` | Parabol, tiêu điểm, đường chuẩn |
+| `18-chop-tu-giac-deu` | Hình chóp tứ giác đều |
+| `19-chop-tam-giac-thiet-dien` | Hình chóp có cạnh bên vuông góc đáy, thiết diện |
+| `20-lang-tru-dung` | Lăng trụ đứng tam giác |
+| `21-hinh-hop-thiet-dien` | Hình hộp chữ nhật, thiết diện lục giác |
+| `22-hinh-non` | Hình nón |
+| `23-hinh-tru` | Hình trụ |
+| `24-mat-cau` | Mặt cầu |
 
 ## Kiểm thử
 
@@ -178,7 +240,7 @@ npm test
 node --test "test/*.test.ts"
 ```
 
-Bộ kiểm thử phủ trình phân tích, báo lỗi theo dòng, các phép dựng hình, lệnh `check`, đầu ra SVG và PNG, và vẽ lại toàn bộ hình mẫu.
+Bộ kiểm thử phủ trình phân tích, báo lỗi theo dòng, các phép dựng hình phẳng và không gian, việc tự chọn nét khuất, thiết diện, lệnh `check`, đầu ra SVG và PNG, và vẽ lại toàn bộ hình mẫu.
 
 ## Đưa hình vào Word
 
@@ -188,7 +250,8 @@ Chữ trong hình dùng Times New Roman. Máy không có phông này thì dùng 
 
 ## Lộ trình
 
-- Mở rộng hình lớp 6 đến lớp 9: đường tròn nội tiếp, ngoại tiếp, tiếp tuyến, góc nội tiếp
+- Hình lớp 6 đến lớp 9: góc nội tiếp, góc tạo bởi tiếp tuyến và dây
+- Hệ toạ độ Oxyz: trục không gian, mặt phẳng và mặt cầu theo phương trình
 - Trang soạn thảo xem trước trực tiếp trên trình duyệt
 
 ## Giấy phép

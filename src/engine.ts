@@ -6,8 +6,16 @@ import {
   foot, intersectLines, intersectLineCircle, sampleArc, centroid, cross, dot, len, perpL, EPS,
 } from "./geom.ts";
 import { type Plan, type Statement, type Token, GeoError, parse } from "./parser.ts";
+import {
+  type Vec3, type Projection, type Convex, type Sphere, type Plane,
+  v3, add3, sub3, mul3, dot3, cross3, len3, dist3, lerp3, norm3, centroid3,
+  defaultProjection, project, towardViewer, planeOf, footOnPlane, meetLinePlane, footOnLine3,
+  intersectLines3, convexFromFaces, insideLengthConvex, insideLengthSphere, horizontalCircle,
+  sectionPolygon, containsPoint,
+} from "./geom3.ts";
 
-export type LineStyle = { dashed: boolean; thick: boolean };
+// solid: buộc nét liền (hình không gian); arrow: vẽ mũi tên ở đầu cuối.
+export type LineStyle = { dashed: boolean; thick: boolean; solid?: boolean; arrow?: boolean };
 export type FillStyle = "gray" | "light" | "dark" | "hatch" | "white";
 
 export type Prim =
@@ -23,11 +31,13 @@ export type Fill = { rings: Vec[][]; style: FillStyle };
 export type Mark =
   | { k: "right"; a: Vec; b: Vec; c: Vec }
   | { k: "ticks"; a: Vec; b: Vec; n: number }
-  | { k: "angle"; a: Vec; b: Vec; c: Vec; n: number };
+  | { k: "angle"; a: Vec; b: Vec; c: Vec; n: number }
+  | { k: "path"; pts: Vec[] };
 
 export type TextItem =
   | { k: "seg"; a: Vec; b: Vec; text: string; poly?: Vec[] }
-  | { k: "pt"; p: Vec; text: string };
+  | { k: "pt"; p: Vec; text: string }
+  | { k: "fixed"; p: Vec; text: string; dir: string; italic: boolean };
 
 export type PointInfo = { name: string; p: Vec; line: number; label: boolean; dot: boolean; dir?: string };
 
@@ -46,7 +56,7 @@ export type Scene = {
 
 type Circle = { c: Vec; r: number; line: number };
 
-const LINE_STYLES = new Set(["dashed", "thick"]);
+const LINE_STYLES = new Set(["dashed", "thick", "solid"]);
 const FILL_STYLES = new Set(["gray", "light", "dark", "hatch", "white"]);
 const DIRS = new Set(["n", "ne", "e", "se", "s", "sw", "w", "nw"]);
 
@@ -125,6 +135,13 @@ export function evaluate(plan: Plan): Scene {
   };
   let autoId = 0;
 
+  // ----- trạng thái hình không gian -----
+  const pts3 = new Map<string, Vec3>();
+  let proj: Projection = defaultProjection();
+  type Solid3 = { cv?: Convex; sphere?: Sphere };
+  const solids: Solid3[] = [];
+  const segs3: { pts: Vec3[]; style: LineStyle; closed: boolean }[] = [];
+
   const getP = (a: Args, name: string): Vec => {
     const p = pts.get(name);
     if (!p) a.err(`chưa có điểm "${name}" (phải định nghĩa trước khi dùng)`);
@@ -140,6 +157,40 @@ export function evaluate(plan: Plan): Scene {
     pts.set(name, info);
     scene.points.push(info);
   };
+  const def3 = (a: Args, name: string, p: Vec3): void => {
+    if (![p.x, p.y, p.z].every(Number.isFinite)) a.err(`không tính được toạ độ điểm "${name}"`);
+    defPoint(a, name, project(proj, p));
+    pts3.set(name, p);
+  };
+  const is3 = (names: string[]): boolean => names.length > 0 && names.every((n) => pts3.has(n));
+  const get3 = (a: Args, n: string): Vec3 => {
+    getP(a, n);
+    const p = pts3.get(n);
+    if (!p) a.err(`"${n}" là điểm trên mặt phẳng; lệnh này cần điểm trong không gian, viết ${n} = (x, y, z)`);
+    return p!;
+  };
+  const id3 = (a: Args, what = "tên điểm"): [string, Vec3] => { const n = a.id(what); return [n, get3(a, n)]; };
+  /** Điểm dưới dạng 3 chiều: điểm phẳng (x, y) được coi là (x, y, 0). */
+  const as3 = (n: string): Vec3 => pts3.get(n) ?? (() => { const q = pts.get(n)!.p; return v3(q.x, q.y, 0); })();
+  /** Ghi kết quả tính bằng vectơ 3 chiều: điểm không gian nếu mọi điểm vào là điểm không gian. */
+  const defAuto = (a: Args, name: string, inputs: string[], p: Vec3): void => {
+    if (is3(inputs)) def3(a, name, p); else defPoint(a, name, v(p.x, p.y));
+  };
+  const draw3 = (ps: Vec3[], style: LineStyle, closed = false): void => { segs3.push({ pts: ps, style, closed }); };
+  const plain = (): LineStyle => ({ dashed: false, thick: false });
+  const readPlane = (a: Args): Plane => {
+    const [, p] = id3(a); const [, q] = id3(a); const [, r] = id3(a);
+    return wrap(a, () => planeOf(p, q, r));
+  };
+  const at3 = (a: Args): Vec3 => (a.kw("at") ? v3(a.num("x"), a.num("y"), a.num("z")) : v3(0, 0, 0));
+  /** Lấy điểm không gian đã có, hoặc tạo mới tại vị trí cho trước. */
+  const getOrDef3 = (a: Args, n: string, fallback: () => Vec3): Vec3 => {
+    if (pts.has(n)) return get3(a, n);
+    const p = fallback();
+    def3(a, n, p);
+    return p;
+  };
+
   const lineStyle = (a: Args): LineStyle => {
     const s: LineStyle = { dashed: false, thick: false };
     while (a.more()) {
@@ -213,10 +264,14 @@ export function evaluate(plan: Plan): Scene {
       case "point": {
         const n = needName();
         const t = st.args;
-        const ok = t.length === 5 && t[0].t === "lparen" && t[1].t === "num" && t[2].t === "comma" &&
+        const num = (i: number): number => (t[i] as { v: number }).v;
+        const ok2 = t.length === 5 && t[0].t === "lparen" && t[1].t === "num" && t[2].t === "comma" &&
           t[3].t === "num" && t[4].t === "rparen";
-        if (!ok) a.err(`toạ độ phải viết dạng ${n} = (x, y)`);
-        defPoint(a, n, v((t[1] as { v: number }).v, (t[3] as { v: number }).v));
+        const ok3 = t.length === 7 && t[0].t === "lparen" && t[1].t === "num" && t[2].t === "comma" &&
+          t[3].t === "num" && t[4].t === "comma" && t[5].t === "num" && t[6].t === "rparen";
+        if (ok2) defPoint(a, n, v(num(1), num(3)));
+        else if (ok3) def3(a, n, v3(num(1), num(3), num(5)));
+        else a.err(`toạ độ phải viết dạng ${n} = (x, y) hoặc ${n} = (x, y, z)`);
         break;
       }
 
@@ -298,7 +353,8 @@ export function evaluate(plan: Plan): Scene {
         if (ns.length < 3) a.err("đa giác cần ít nhất 3 đỉnh");
         const style = lineStyle(a);
         a.done();
-        addPolygon(ns, style);
+        if (is3(ns)) { addPolygon(ns, style, false); draw3(ns.map((n) => pts3.get(n)!), style, true); }
+        else addPolygon(ns, style);
         break;
       }
 
@@ -351,24 +407,26 @@ export function evaluate(plan: Plan): Scene {
 
       // ---------- điểm dựng ----------
       case "midpoint": {
-        const n = needName(); const [, p] = pid(a); const [, q] = pid(a); a.done();
-        defPoint(a, n, lerp(p, q, 0.5));
+        const n = needName(); const [n1] = pid(a); const [n2] = pid(a); a.done();
+        defAuto(a, n, [n1, n2], lerp3(as3(n1), as3(n2), 0.5));
         break;
       }
       case "on": {
-        const n = needName(); const [, p] = pid(a); const [, q] = pid(a); const t = a.num("tỉ số (từ điểm đầu)"); a.done();
-        defPoint(a, n, lerp(p, q, t));
+        const n = needName(); const [n1] = pid(a); const [n2] = pid(a); const t = a.num("tỉ số (từ điểm đầu)"); a.done();
+        defAuto(a, n, [n1, n2], lerp3(as3(n1), as3(n2), t));
         break;
       }
       case "foot": {
-        const n = needName(); const [, p] = pid(a, "điểm hạ vuông góc"); const [, q] = pid(a); const [, r] = pid(a); a.done();
-        defPoint(a, n, wrap(a, () => foot(p, q, r)));
+        const n = needName(); const [n1, p] = pid(a, "điểm hạ vuông góc"); const [n2, q] = pid(a); const [n3, r] = pid(a); a.done();
+        if (is3([n1, n2, n3])) def3(a, n, wrap(a, () => footOnLine3(as3(n1), as3(n2), as3(n3))));
+        else defPoint(a, n, wrap(a, () => foot(p, q, r)));
         break;
       }
       case "intersect": {
         const n = needName();
-        const [, p1] = pid(a); const [, p2] = pid(a); const [, q1] = pid(a); const [, q2] = pid(a); a.done();
-        defPoint(a, n, wrap(a, () => intersectLines(p1, sub(p2, p1), q1, sub(q2, q1))));
+        const [m1, p1] = pid(a); const [m2, p2] = pid(a); const [m3, q1] = pid(a); const [m4, q2] = pid(a); a.done();
+        if (is3([m1, m2, m3, m4])) def3(a, n, wrap(a, () => intersectLines3(as3(m1), as3(m2), as3(m3), as3(m4))));
+        else defPoint(a, n, wrap(a, () => intersectLines(p1, sub(p2, p1), q1, sub(q2, q1))));
         break;
       }
       case "through": {
@@ -398,12 +456,12 @@ export function evaluate(plan: Plan): Scene {
         defPoint(a, n, sol[Math.min(idx - 1, sol.length - 1)]);
         break;
       }
-      case "center": {
+      case "center": case "centroid": {
         const n = needName();
-        const list: Vec[] = [];
-        while (a.more()) { list.push(pid(a)[1]); a.skipComma(); }
-        if (list.length < 2) a.err('"center" cần ít nhất 2 điểm');
-        defPoint(a, n, centroid(list));
+        const names: string[] = [];
+        while (a.more()) { names.push(pid(a)[0]); a.skipComma(); }
+        if (names.length < 2) a.err(`"${st.cmd}" cần ít nhất 2 điểm`);
+        defAuto(a, n, names, centroid3(names.map(as3)));
         break;
       }
 
@@ -411,12 +469,14 @@ export function evaluate(plan: Plan): Scene {
       case "seg": case "path": {
         noName();
         const list: Vec[] = [];
-        while (a.more() && a.peekId() && !LINE_STYLES.has(a.peekId()!.toLowerCase())) { list.push(pid(a)[1]); a.skipComma(); }
+        const names: string[] = [];
+        while (a.more() && a.peekId() && !LINE_STYLES.has(a.peekId()!.toLowerCase())) { const [nm, q] = pid(a); names.push(nm); list.push(q); a.skipComma(); }
         if (st.cmd === "seg" && list.length !== 2) a.err('"seg" nối đúng 2 điểm; dùng "path" cho đường gấp khúc');
         if (list.length < 2) a.err("cần ít nhất 2 điểm");
         const style = lineStyle(a);
         a.done();
-        scene.prims.push({ k: "poly", pts: list, closed: false, style });
+        if (is3(names)) draw3(names.map((nm) => pts3.get(nm)!), style);
+        else scene.prims.push({ k: "poly", pts: list, closed: false, style });
         break;
       }
       case "line": case "ray": {
@@ -476,8 +536,14 @@ export function evaluate(plan: Plan): Scene {
             const m = pg!.pts.length;
             scene.marks.push({ k: "right", a: pg!.pts[(i - 1 + m) % m], b: p1, c: pg!.pts[(i + 1) % m] });
           } else {
-            const [, p2] = pid(a); const [, p3] = pid(a); a.done();
-            scene.marks.push({ k: "right", a: p1, b: p2, c: p3 });
+            const [n2, p2] = pid(a); const [n3, p3] = pid(a); a.done();
+            if (is3([n1, n2, n3])) {
+              // Vẽ hình vuông nhỏ trong không gian rồi chiếu, để ký hiệu nằm đúng mặt phẳng của góc.
+              const B = pts3.get(n2)!, u = sub3(pts3.get(n1)!, B), w = sub3(pts3.get(n3)!, B);
+              const k = 0.12 * Math.min(len3(u), len3(w));
+              const q1 = add3(B, mul3(norm3(u), k)), q3 = add3(B, mul3(norm3(w), k)), q2 = add3(q1, mul3(norm3(w), k));
+              scene.marks.push({ k: "path", pts: [q1, q2, q3].map((q) => project(proj, q)) });
+            } else scene.marks.push({ k: "right", a: p1, b: p2, c: p3 });
           }
         } else if (kind === "equal") {
           const segs: [Vec, Vec][] = [];
@@ -539,7 +605,390 @@ export function evaluate(plan: Plan): Scene {
       // ---------- kiểm tra số học ----------
       case "check": {
         noName();
-        scene.checks.push(runCheck(a, pid, getCircle));
+        scene.checks.push(runCheck(a, pid, getCircle, as3));
+        break;
+      }
+
+
+      // ---------- hình phẳng THPT ----------
+      case "orthocenter": case "circumcenter": case "incenter": {
+        const n = needName();
+        const [na] = pid(a); const [nb] = pid(a); const [nc] = pid(a); a.done();
+        const A = as3(na), B = as3(nb), C = as3(nc);
+        let p: Vec3;
+        if (st.cmd === "incenter") {
+          const la = dist3(B, C), lb = dist3(C, A), lc = dist3(A, B);
+          p = mul3(add3(add3(mul3(A, la), mul3(B, lb)), mul3(C, lc)), 1 / (la + lb + lc));
+        } else {
+          const O = wrap(a, () => circumcenter3(A, B, C));
+          p = st.cmd === "circumcenter" ? O : sub3(add3(add3(A, B), C), mul3(O, 2));
+        }
+        defAuto(a, n, [na, nb, nc], p);
+        break;
+      }
+      case "circumcircle": case "incircle": {
+        const n = name ?? `_c${++autoId}`;
+        if (circles.has(n) || pts.has(n)) a.err(`tên "${n}" đã được dùng`);
+        const [na, A] = pid(a); const [nb, B] = pid(a); const [nc, C] = pid(a);
+        const style = lineStyle(a);
+        a.done();
+        if (is3([na, nb, nc])) a.err(`"${st.cmd}" chỉ dùng cho tam giác phẳng`);
+        let c: Vec, r: number;
+        if (st.cmd === "circumcircle") {
+          const O = wrap(a, () => circumcenter3(v3(A.x, A.y, 0), v3(B.x, B.y, 0), v3(C.x, C.y, 0)));
+          c = v(O.x, O.y); r = dist(c, A);
+        } else {
+          const la = dist(B, C), lb = dist(C, A), lc = dist(A, B);
+          const per = la + lb + lc;
+          const area = Math.abs(cross(sub(B, A), sub(C, A))) / 2;
+          if (area < EPS) a.err("ba điểm thẳng hàng, không có đường tròn nội tiếp");
+          c = v((A.x * la + B.x * lb + C.x * lc) / per, (A.y * la + B.y * lb + C.y * lc) / per);
+          r = (2 * area) / per;
+        }
+        circles.set(n, { c, r, line: st.line });
+        scene.prims.push({ k: "circle", c, r, style });
+        break;
+      }
+      case "bisector": {
+        // D = bisector A B C: phân giác trong của góc ABC cắt đoạn AC tại D
+        const n = needName();
+        const [na] = pid(a); const [nb] = pid(a); const [nc] = pid(a); a.done();
+        const A = as3(na), B = as3(nb), C = as3(nc);
+        const ba = dist3(B, A), bc = dist3(B, C);
+        if (ba < EPS || bc < EPS) a.err("hai điểm trùng nhau");
+        defAuto(a, n, [na, nb, nc], lerp3(A, C, ba / (ba + bc)));
+        break;
+      }
+      case "tangent": {
+        if (name) {
+          // T = tangent P c [1|2]: tiếp điểm của tiếp tuyến kẻ từ P tới đường tròn c
+          const [, P] = pid(a, "điểm ngoài đường tròn"); const c = getCircle(a);
+          const idx = a.optNum() ?? 1;
+          a.done();
+          if (idx !== 1 && idx !== 2) a.err("chỉ số tiếp điểm phải là 1 hoặc 2");
+          const d = dist(P, c.c);
+          if (d < c.r - 1e-9) a.err("điểm nằm trong đường tròn, không kẻ được tiếp tuyến");
+          const base = angleOf(sub(P, c.c));
+          const phi = Math.acos(Math.min(1, c.r / d));
+          defPoint(a, name, add(c.c, fromAngle(base + (idx === 1 ? phi : -phi), c.r)));
+        } else {
+          // tangent A c: vẽ tiếp tuyến tại điểm A nằm trên đường tròn c
+          const [, A] = pid(a); const c = getCircle(a);
+          const style = lineStyle(a);
+          a.done();
+          if (Math.abs(dist(A, c.c) - c.r) > 1e-6 * Math.max(1, c.r)) a.err("điểm không nằm trên đường tròn");
+          scene.prims.push({ k: "line", p: A, d: perpL(sub(A, c.c)), style });
+        }
+        break;
+      }
+      case "vec": {
+        noName();
+        const [, p] = pid(a); const [, q] = pid(a);
+        const style = lineStyle(a);
+        a.done();
+        if (dist(p, q) < EPS) a.err("vectơ không: hai điểm trùng nhau");
+        scene.prims.push({ k: "poly", pts: [p, q], closed: false, style: { ...style, arrow: true } });
+        break;
+      }
+      case "axes": {
+        // axes xmin xmax ymin ymax [step s] [numbers] [grid]
+        noName();
+        const x0 = a.num("x nhỏ nhất"), x1 = a.num("x lớn nhất"), y0 = a.num("y nhỏ nhất"), y1 = a.num("y lớn nhất");
+        let step = 1, numbers = false, grid = false;
+        for (;;) {
+          if (a.kw("step")) step = a.num("bước chia");
+          else if (a.kw("numbers")) numbers = true;
+          else if (a.kw("grid")) grid = true;
+          else break;
+        }
+        a.done();
+        if (!(x0 < 0 && x1 > 0 && y0 < 0 && y1 > 0)) a.err("khoảng của trục phải chứa gốc toạ độ: xmin < 0 < xmax, ymin < 0 < ymax");
+        if (!(step > 0)) a.err("bước chia phải dương");
+        if (grid) {
+          const w = Math.floor((x1 - x0) / step + 1e-9), h = Math.floor((y1 - y0) / step + 1e-9);
+          scene.prims.unshift({ k: "grid", origin: v(x0, y0), w, h, step });
+        }
+        const ext = 0.6 * step;
+        const arrow: LineStyle = { dashed: false, thick: false, arrow: true };
+        scene.prims.push({ k: "poly", pts: [v(x0, 0), v(x1 + ext, 0)], closed: false, style: arrow });
+        scene.prims.push({ k: "poly", pts: [v(0, y0), v(0, y1 + ext)], closed: false, style: arrow });
+        const tk = 0.12 * step;
+        for (let i = Math.ceil(x0 / step - 1e-9); i * step <= x1 + 1e-9; i++) {
+          if (i === 0) continue;
+          const x = i * step;
+          scene.marks.push({ k: "path", pts: [v(x, -tk), v(x, tk)] });
+          if (numbers) scene.texts.push({ k: "fixed", p: v(x, 0), text: fmtNum(x), dir: "s", italic: false });
+        }
+        for (let j = Math.ceil(y0 / step - 1e-9); j * step <= y1 + 1e-9; j++) {
+          if (j === 0) continue;
+          const y = j * step;
+          scene.marks.push({ k: "path", pts: [v(-tk, y), v(tk, y)] });
+          if (numbers) scene.texts.push({ k: "fixed", p: v(0, y), text: fmtNum(y), dir: "w", italic: false });
+        }
+        scene.texts.push({ k: "fixed", p: v(x1 + ext, 0), text: "x", dir: "s", italic: true });
+        scene.texts.push({ k: "fixed", p: v(0, y1 + ext), text: "y", dir: "w", italic: true });
+        scene.texts.push({ k: "fixed", p: v(0, 0), text: "O", dir: "sw", italic: true });
+        break;
+      }
+      case "ellipse": case "hyperbola": case "parabola": {
+        noName();
+        const p1 = a.num(st.cmd === "parabola" ? "tham số p" : "bán trục a");
+        const p2 = st.cmd === "parabola" ? 0 : a.num("bán trục b");
+        let o = v(0, 0), Y: number | undefined, asym = false, dir = false;
+        let foci: string[] = [];
+        const style0 = plain();
+        for (;;) {
+          if (a.kw("at")) o = v(a.num("x"), a.num("y"));
+          else if (a.kw("range")) Y = a.num("giới hạn |y|");
+          else if (a.kw("asymptotes")) asym = true;
+          else if (a.kw("directrix")) dir = true;
+          else if (a.kw("foci") || a.kw("focus")) {
+            foci = [a.id("tên tiêu điểm")];
+            if (st.cmd !== "parabola") foci.push(a.id("tên tiêu điểm thứ hai"));
+          } else if (a.peekId() && LINE_STYLES.has(a.peekId()!.toLowerCase())) Object.assign(style0, lineStyle(a));
+          else break;
+        }
+        a.done();
+        if (!(p1 > 0) || (st.cmd !== "parabola" && !(p2 > 0))) a.err("tham số phải dương");
+        const P = (x: number, y: number): Vec => v(o.x + x, o.y + y);
+        if (st.cmd === "ellipse") {
+          const ring: Vec[] = [];
+          for (let i = 0; i < 180; i++) { const t = (2 * Math.PI * i) / 180; ring.push(P(p1 * Math.cos(t), p2 * Math.sin(t))); }
+          scene.prims.push({ k: "poly", pts: ring, closed: true, style: style0 });
+          if (foci.length) {
+            const c = Math.sqrt(Math.abs(p1 * p1 - p2 * p2));
+            const [fa, fb] = p1 >= p2 ? [P(-c, 0), P(c, 0)] : [P(0, -c), P(0, c)];
+            defPoint(a, foci[0], fa); defPoint(a, foci[1], fb);
+          }
+        } else if (st.cmd === "hyperbola") {
+          const tmax = Y !== undefined ? Math.asinh(Y / p2) : Math.acosh(2.5);
+          for (const sgn of [1, -1]) {
+            const br: Vec[] = [];
+            for (let i = 0; i <= 120; i++) { const t = -tmax + (2 * tmax * i) / 120; br.push(P(sgn * p1 * Math.cosh(t), p2 * Math.sinh(t))); }
+            scene.prims.push({ k: "poly", pts: br, closed: false, style: style0 });
+          }
+          if (asym) {
+            const xm = p1 * Math.cosh(tmax);
+            const ym = (p2 / p1) * xm;
+            const dashed: LineStyle = { dashed: true, thick: false };
+            scene.prims.push({ k: "poly", pts: [P(-xm, -ym), P(xm, ym)], closed: false, style: dashed });
+            scene.prims.push({ k: "poly", pts: [P(-xm, ym), P(xm, -ym)], closed: false, style: dashed });
+          }
+          if (foci.length) {
+            const c = Math.sqrt(p1 * p1 + p2 * p2);
+            defPoint(a, foci[0], P(-c, 0)); defPoint(a, foci[1], P(c, 0));
+          }
+        } else {
+          // (P): y² = 2px, tiêu điểm (p/2; 0), đường chuẩn x = -p/2
+          const ym = Y ?? 2 * p1;
+          const br: Vec[] = [];
+          for (let i = 0; i <= 120; i++) { const y = -ym + (2 * ym * i) / 120; br.push(P((y * y) / (2 * p1), y)); }
+          scene.prims.push({ k: "poly", pts: br, closed: false, style: style0 });
+          if (dir) scene.prims.push({ k: "poly", pts: [P(-p1 / 2, -ym), P(-p1 / 2, ym)], closed: false, style: { dashed: true, thick: false } });
+          if (foci.length) defPoint(a, foci[0], P(p1 / 2, 0));
+        }
+        break;
+      }
+
+      // ---------- hình không gian ----------
+      case "view": {
+        noName();
+        if (pts3.size > 0) a.err('"view" phải đứng trước mọi điểm trong không gian');
+        a.kw("oblique");
+        const pr = defaultProjection();
+        for (;;) {
+          if (a.kw("angle")) pr.angleDeg = a.num("góc (độ)");
+          else if (a.kw("ratio")) pr.ratio = a.num("hệ số rút gọn");
+          else break;
+        }
+        a.done();
+        if (!(pr.angleDeg > 0 && pr.angleDeg <= 90)) a.err("góc nên lớn hơn 0 và không quá 90 độ");
+        if (!(pr.ratio > 0 && pr.ratio <= 1)) a.err("hệ số rút gọn nên nằm trong khoảng 0 đến 1");
+        proj = pr;
+        break;
+      }
+      case "base": {
+        // base A B C D square s | rect a b | parallelogram a b [angle d] ; base A B C sides a b c | regular s ; base A B C D E... regular s
+        noName();
+        const ns: string[] = [];
+        while (a.more() && a.peekId() && !["square", "rect", "parallelogram", "sides", "regular"].includes(a.peekId()!.toLowerCase())) {
+          ns.push(a.id("tên đỉnh")); a.skipComma();
+        }
+        const kind = a.id("kiểu đáy (square, rect, parallelogram, sides, regular)").toLowerCase();
+        let flat: Vec[] = [];
+        if (kind === "square" || kind === "rect" || kind === "parallelogram") {
+          if (ns.length !== 4) a.err(`đáy "${kind}" cần đúng 4 đỉnh`);
+          const w = a.num("cạnh AB");
+          const d = kind === "square" ? w : a.num("cạnh AD");
+          const ang = kind === "parallelogram" && a.kw("angle") ? (a.num("góc BAD (độ)") * Math.PI) / 180 : kind === "parallelogram" ? Math.PI / 3 : Math.PI / 2;
+          const D = v(d * Math.cos(ang), d * Math.sin(ang));
+          flat = [v(0, 0), v(w, 0), add(v(w, 0), D), D];
+        } else if (kind === "sides" || (kind === "regular" && ns.length === 3)) {
+          if (ns.length !== 3) a.err('đáy "sides" cần đúng 3 đỉnh');
+          const la = a.num("cạnh BC"), lb = kind === "sides" ? a.num("cạnh CA") : la, lc = kind === "sides" ? a.num("cạnh AB") : la;
+          if (la + lb <= lc || la + lc <= lb || lb + lc <= la) a.err("ba cạnh không tạo thành tam giác");
+          // A bên trái, C bên phải (cạnh AC ở phía sau), B ở phía trước
+          const bx = (lc * lc - la * la + lb * lb) / (2 * lb);
+          flat = [v(0, 0), v(bx, -Math.sqrt(Math.max(0, lc * lc - bx * bx))), v(lb, 0)];
+        } else if (kind === "regular") {
+          if (ns.length < 3) a.err("đa giác đều cần ít nhất 3 đỉnh");
+          const sd = a.num("cạnh");
+          const m = ns.length, R = sd / (2 * Math.sin(Math.PI / m));
+          for (let k = 0; k < m; k++) flat.push(fromAngle(-Math.PI / 2 - Math.PI / m + (2 * Math.PI * k) / m, R));
+        } else a.err(`không có kiểu đáy "${kind}"`);
+        const o = at3(a);
+        a.done();
+        ns.forEach((nm, i) => def3(a, nm, v3(o.x + flat[i].x, o.y + flat[i].y, o.z)));
+        break;
+      }
+      case "pyramid": {
+        // pyramid S A B C D height h [over H]
+        noName();
+        const sName = a.id("tên đỉnh chóp");
+        const ns: string[] = [];
+        while (a.more() && a.peekId() && !["height", "over"].includes(a.peekId()!.toLowerCase())) { ns.push(a.id("đỉnh đáy")); a.skipComma(); }
+        if (ns.length < 3) a.err("đáy hình chóp cần ít nhất 3 đỉnh");
+        const B = ns.map((nm) => get3(a, nm));
+        a.expectKw("height"); const h = a.num("chiều cao");
+        const foot0 = a.kw("over") ? id3(a)[1] : centroid3(B);
+        const style = lineStyle(a);
+        a.done();
+        const S = getOrDef3(a, sName, () => add3(foot0, v3(0, 0, h)));
+        const cv = wrap(a, () => convexFromFaces([B, ...B.map((p, i) => [S, p, B[(i + 1) % B.length]])]));
+        solids.push({ cv });
+        for (const [p, q] of cv.edges) draw3([p, q], style);
+        addPolygon(ns, style, false);
+        break;
+      }
+      case "prism": case "box": {
+        // prism A B C A' B' C' height h [shift dx dy] ; box A B C D A' B' C' D' size a b c [at x y z]
+        noName();
+        const all: string[] = [];
+        while (a.more() && a.peekId() && !["height", "shift", "size", "at"].includes(a.peekId()!.toLowerCase())) { all.push(a.id("tên đỉnh")); a.skipComma(); }
+        if (all.length % 2 !== 0 || all.length < 6) a.err("cần liệt kê các đỉnh đáy dưới rồi các đỉnh đáy trên, cùng số lượng");
+        const m = all.length / 2;
+        let h: number, dx = 0, dy = 0;
+        if (st.cmd === "box") {
+          if (m !== 4) a.err('"box" cần 8 đỉnh: A B C D A\' B\' C\' D\'');
+          a.expectKw("size"); const w = a.num("dài"), d = a.num("rộng"); h = a.num("cao");
+          const o = at3(a);
+          [v(0, 0), v(w, 0), v(w, d), v(0, d)].forEach((q, i) => def3(a, all[i], v3(o.x + q.x, o.y + q.y, o.z)));
+        } else {
+          a.expectKw("height"); h = a.num("chiều cao");
+          if (a.kw("shift")) { dx = a.num("độ lệch x"); dy = a.num("độ lệch y"); }
+        }
+        const style = lineStyle(a);
+        a.done();
+        const B = all.slice(0, m).map((nm) => get3(a, nm));
+        const T = all.slice(m).map((nm, i) => getOrDef3(a, nm, () => add3(B[i], v3(dx, dy, h))));
+        const faces: Vec3[][] = [B, T];
+        for (let i = 0; i < m; i++) faces.push([B[i], B[(i + 1) % m], T[(i + 1) % m], T[i]]);
+        const cv = wrap(a, () => convexFromFaces(faces));
+        solids.push({ cv });
+        for (const [p, q] of cv.edges) draw3([p, q], style);
+        addPolygon(all.slice(0, m), style, false);
+        addPolygon(all.slice(m), style, false);
+        break;
+      }
+      case "cone": case "cylinder": {
+        // cone S O radius r height h [at x y z] ; cylinder O O' radius r height h [at x y z]
+        noName();
+        const n1 = a.id(st.cmd === "cone" ? "tên đỉnh nón" : "tâm đáy dưới");
+        const n2 = a.id(st.cmd === "cone" ? "tâm đáy" : "tâm đáy trên");
+        a.expectKw("radius"); const r = a.num("bán kính");
+        a.expectKw("height"); const h = a.num("chiều cao");
+        const o = at3(a);
+        const style = lineStyle(a);
+        a.done();
+        if (!(r > 0 && h > 0)) a.err("bán kính và chiều cao phải dương");
+        const bottomName = st.cmd === "cone" ? n2 : n1;
+        const O = getOrDef3(a, bottomName, () => o);
+        const topName = st.cmd === "cone" ? n1 : n2;
+        const Top = getOrDef3(a, topName, () => add3(O, v3(0, 0, h)));
+        const ring = horizontalCircle(O, r);
+        draw3(ring, style, true);
+        const ring2D = ring.map((q) => project(proj, q));
+        if (st.cmd === "cone") {
+          solids.push({ cv: wrap(a, () => convexFromFaces([ring, ...ring.map((p, i) => [Top, p, ring[(i + 1) % ring.length]])])) });
+          // đường sinh viền: tiếp tuyến từ ảnh của đỉnh tới ảnh của đường tròn đáy
+          const s2 = project(proj, Top);
+          const ang = ring2D.map((q) => angleOf(sub(q, s2)));
+          const ref = angleOf(sub(project(proj, O), s2));
+          const rel = ang.map((x) => { let d = x - ref; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; });
+          const inside = ring2D.length > 0 && Math.max(...rel) - Math.min(...rel) > Math.PI * 0.999;
+          if (!inside) {
+            const iMin = rel.indexOf(Math.min(...rel)), iMax = rel.indexOf(Math.max(...rel));
+            draw3([Top, ring[iMin]], { ...style, solid: true });
+            draw3([Top, ring[iMax]], { ...style, solid: true });
+          }
+        } else {
+          const top = horizontalCircle(Top, r);
+          draw3(top, style, true);
+          solids.push({ cv: wrap(a, () => convexFromFaces([ring, top, ...ring.map((p, i) => [p, ring[(i + 1) % ring.length], top[(i + 1) % ring.length], top[i]])])) });
+          const axis = norm(sub(project(proj, Top), project(proj, O)));
+          const perp = v(-axis.y, axis.x);
+          const proj1 = ring2D.map((q) => dot(q, perp));
+          const iMin = proj1.indexOf(Math.min(...proj1)), iMax = proj1.indexOf(Math.max(...proj1));
+          draw3([ring[iMin], top[iMin]], { ...style, solid: true });
+          draw3([ring[iMax], top[iMax]], { ...style, solid: true });
+        }
+        break;
+      }
+      case "sphere": {
+        // sphere s center O radius r [at x y z] [noequator]
+        const n = name ?? `_c${++autoId}`;
+        if (circles.has(n)) a.err(`tên "${n}" đã được dùng`);
+        a.expectKw("center"); const cName = a.id("tâm");
+        a.expectKw("radius"); const r = a.num("bán kính");
+        const o = at3(a);
+        const noEq = a.kw("noequator");
+        const style = lineStyle(a);
+        a.done();
+        if (!(r > 0)) a.err("bán kính phải dương");
+        const C = getOrDef3(a, cName, () => o);
+        solids.push({ sphere: { c: C, r } });
+        const c2 = project(proj, C);
+        scene.prims.push({ k: "circle", c: c2, r, style });
+        circles.set(n, { c: c2, r, line: st.line });
+        if (!noEq) draw3(horizontalCircle(C, r), style, true);
+        break;
+      }
+      case "section": {
+        // section M N P [light|gray|dark|hatch|white|nofill]
+        noName();
+        const [, M] = id3(a); const [, N] = id3(a); const [, P] = id3(a);
+        let fillStyle: FillStyle | null = "light";
+        const w = a.peekId()?.toLowerCase();
+        if (w && FILL_STYLES.has(w)) { a.i++; fillStyle = w as FillStyle; } else if (a.kw("nofill")) fillStyle = null;
+        const style = lineStyle(a);
+        a.done();
+        const pl = wrap(a, () => planeOf(M, N, P));
+        const sc = scale3([...pts3.values()]);
+        const host = [...solids].reverse().find((so) => so.cv && [M, N, P].every((q) => containsPoint(so.cv!, q, 1e-7 * sc)));
+        if (!host) a.err("ba điểm không cùng nằm trong một khối đã vẽ (hình chóp, lăng trụ...)");
+        const poly = sectionPolygon(host!.cv!, pl, 1e-9 * sc);
+        if (poly.length < 3) a.err("mặt phẳng không cắt khối thành một đa giác");
+        draw3(poly, style, true);
+        if (fillStyle) scene.fills.push({ rings: [poly.map((q) => project(proj, q))], style: fillStyle });
+        break;
+      }
+      case "meetplane": {
+        // X = meetplane A B plane M N P
+        const n = needName();
+        const [, A] = id3(a); const [, B] = id3(a);
+        a.expectKw("plane");
+        const pl = readPlane(a);
+        a.done();
+        def3(a, n, wrap(a, () => meetLinePlane(A, B, pl)));
+        break;
+      }
+      case "projplane": {
+        // H = projplane S A B C: hình chiếu vuông góc của S lên mặt phẳng (ABC)
+        const n = needName();
+        const [, S] = id3(a);
+        const pl = readPlane(a);
+        a.done();
+        def3(a, n, footOnPlane(S, pl));
         break;
       }
 
@@ -547,6 +996,7 @@ export function evaluate(plan: Plan): Scene {
         a.err(`không có lệnh "${st.cmd}"`);
     }
   }
+  resolveHidden(scene, segs3, solids, proj, [...pts3.values()]);
   return scene;
 }
 
@@ -584,24 +1034,44 @@ function runCheck(
   a: Args,
   pid: (a: Args, what?: string) => [string, Vec],
   getCircle: (a: Args) => Circle,
+  as3: (n: string) => Vec3,
 ): CheckResult {
-  const kind = a.id('loại kiểm tra (collinear, parallel, perp, equal, oncircle)').toLowerCase();
+  const kind = a.id("loại kiểm tra (collinear, parallel, perp, equal, oncircle, coplanar, perpplane, parallelplane)").toLowerCase();
+  const P = (): Vec3 => as3(pid(a)[0]);
   const tol = 1e-6;
   let ok = false;
   let detail = "";
+  const unit = (p: Vec3, q: Vec3): Vec3 => {
+    if (dist3(p, q) < 1e-12) a.err("hai điểm trùng nhau");
+    return norm3(sub3(q, p));
+  };
   if (kind === "collinear") {
-    const [, p] = pid(a); const [, q] = pid(a); const [, r] = pid(a); a.done();
-    const val = Math.abs(cross(sub(q, p), sub(r, p))) / Math.max(1, dist(p, q) * dist(p, r));
+    const p = P(), q = P(), r = P(); a.done();
+    const val = len3(cross3(sub3(q, p), sub3(r, p))) / Math.max(1, dist3(p, q) * dist3(p, r));
     ok = val < tol; detail = `độ lệch ${val.toExponential(2)}`;
   } else if (kind === "parallel" || kind === "perp") {
-    const [, p1] = pid(a); const [, p2] = pid(a); const [, q1] = pid(a); const [, q2] = pid(a); a.done();
-    const d1 = norm(sub(p2, p1)), d2 = norm(sub(q2, q1));
-    const val = kind === "parallel" ? Math.abs(cross(d1, d2)) : Math.abs(dot(d1, d2));
+    const p1 = P(), p2 = P(), q1 = P(), q2 = P(); a.done();
+    const d1 = unit(p1, p2), d2 = unit(q1, q2);
+    const val = kind === "parallel" ? len3(cross3(d1, d2)) : Math.abs(dot3(d1, d2));
     ok = val < tol; detail = `độ lệch ${val.toExponential(2)}`;
   } else if (kind === "equal") {
-    const [, p1] = pid(a); const [, p2] = pid(a); const [, q1] = pid(a); const [, q2] = pid(a); a.done();
-    const l1 = dist(p1, p2), l2 = dist(q1, q2);
+    const p1 = P(), p2 = P(), q1 = P(), q2 = P(); a.done();
+    const l1 = dist3(p1, p2), l2 = dist3(q1, q2);
     ok = Math.abs(l1 - l2) < tol * Math.max(1, l1); detail = `${fmt(l1)} và ${fmt(l2)}`;
+  } else if (kind === "coplanar") {
+    const p = P(), q = P(), r = P(), w = P(); a.done();
+    const n = cross3(sub3(q, p), sub3(r, p));
+    const val = Math.abs(dot3(n, sub3(w, p))) / Math.max(1, len3(n) * dist3(p, w));
+    ok = val < tol; detail = `độ lệch ${val.toExponential(2)}`;
+  } else if (kind === "perpplane" || kind === "parallelplane") {
+    // AB vuông góc / song song với mặt phẳng (CDE)
+    const p1 = P(), p2 = P(), q1 = P(), q2 = P(), q3 = P(); a.done();
+    const d = unit(p1, p2);
+    const nrm = cross3(sub3(q2, q1), sub3(q3, q1));
+    if (len3(nrm) < 1e-12) a.err("ba điểm thẳng hàng, không xác định mặt phẳng");
+    const nn = norm3(nrm);
+    const val = kind === "perpplane" ? len3(cross3(d, nn)) : Math.abs(dot3(d, nn));
+    ok = val < tol; detail = `độ lệch ${val.toExponential(2)}`;
   } else if (kind === "oncircle") {
     const [, p] = pid(a); const c = getCircle(a); a.done();
     const val = Math.abs(dist(p, c.c) - c.r);
@@ -611,3 +1081,95 @@ function runCheck(
 }
 
 const fmt = (x: number): string => (Math.round(x * 1e4) / 1e4).toString();
+
+const fmtNum = (x: number): string => {
+  const r = Math.round(x * 1000) / 1000;
+  return (Object.is(r, -0) ? 0 : r).toString().replace("-", "−");
+};
+
+function circumcenter3(A: Vec3, B: Vec3, C: Vec3): Vec3 {
+  const a = sub3(A, C), b = sub3(B, C);
+  const axb = cross3(a, b);
+  const d = 2 * dot3(axb, axb);
+  if (d < 1e-18) throw new Error("ba điểm thẳng hàng");
+  const t = sub3(mul3(b, dot3(a, a)), mul3(a, dot3(b, b)));
+  return add3(C, mul3(cross3(t, axb), 1 / d));
+}
+
+function scale3(ps: Vec3[]): number {
+  if (ps.length === 0) return 1;
+  let lo = v3(Infinity, Infinity, Infinity), hi = v3(-Infinity, -Infinity, -Infinity);
+  for (const p of ps) {
+    lo = v3(Math.min(lo.x, p.x), Math.min(lo.y, p.y), Math.min(lo.z, p.z));
+    hi = v3(Math.max(hi.x, p.x), Math.max(hi.y, p.y), Math.max(hi.z, p.z));
+  }
+  return Math.max(1, len3(sub3(hi, lo)));
+}
+
+/**
+ * Tách các nét trong không gian thành đoạn thấy (nét liền) và đoạn khuất (nét đứt).
+ * Một điểm bị khuất khi tia từ nó hướng về người nhìn đi xuyên qua phần trong của một khối.
+ */
+function resolveHidden(
+  scene: Scene,
+  segs: { pts: Vec3[]; style: LineStyle; closed: boolean }[],
+  solids: { cv?: Convex; sphere?: Sphere }[],
+  proj: Projection,
+  allPts: Vec3[],
+): void {
+  if (segs.length === 0) return;
+  const sc = scale3([...allPts, ...segs.flatMap((s) => s.pts)]);
+  const u = towardViewer(proj);
+  const eps = 1e-9 * sc, tol = 1e-6 * sc;
+  const hidden = (p: Vec3): boolean =>
+    solids.some((so) => (so.cv ? insideLengthConvex(so.cv, p, u, eps) : insideLengthSphere(so.sphere!, p, u)) > tol);
+
+  for (const sg of segs) {
+    const seq = sg.closed ? [...sg.pts, sg.pts[0]] : sg.pts;
+    if (sg.style.dashed || sg.style.solid || solids.length === 0) {
+      scene.prims.push({ k: "poly", pts: seq.map((q) => project(proj, q)), closed: false, style: { ...sg.style, dashed: !!sg.style.dashed } });
+      continue;
+    }
+    // Đi dọc đường gấp khúc, ghi các khúc cùng trạng thái
+    const runs: { hid: boolean; pts: Vec3[] }[] = [];
+    const pushPt = (hid: boolean, p: Vec3): void => {
+      const last = runs[runs.length - 1];
+      if (last && last.hid === hid) last.pts.push(p);
+      else runs.push({ hid, pts: last ? [last.pts[last.pts.length - 1], p] : [p] });
+    };
+    for (let i = 0; i + 1 < seq.length; i++) {
+      const a = seq[i], b = seq[i + 1];
+      const L = dist3(a, b);
+      if (L < 1e-12) continue;
+      const n = Math.min(64, Math.max(1, Math.ceil(L / (sc / 160))));
+      const stateAt = (t: number): boolean => hidden(lerp3(a, b, t));
+      let prevT = 0;
+      let prev = stateAt(0.5 / n);
+      if (runs.length === 0) runs.push({ hid: prev, pts: [a] });
+      else if (runs[runs.length - 1].hid !== prev) pushPt(prev, a);
+      for (let k = 1; k < n; k++) {
+        const t = (k + 0.5) / n;
+        const cur = stateAt(t);
+        if (cur !== prev) {
+          // chia đôi để tìm chỗ chuyển trạng thái
+          let lo = (k - 0.5) / n, hi = t;
+          for (let it = 0; it < 30; it++) { const mid = (lo + hi) / 2; if (stateAt(mid) === prev) lo = mid; else hi = mid; }
+          const x = lerp3(a, b, (lo + hi) / 2);
+          pushPt(prev, x);
+          runs.push({ hid: cur, pts: [x] });
+          prev = cur;
+        }
+        prevT = t;
+      }
+      void prevT;
+      pushPt(prev, b);
+    }
+    for (const r of runs) {
+      if (r.pts.length < 2) continue;
+      scene.prims.push({
+        k: "poly", pts: r.pts.map((q) => project(proj, q)), closed: false,
+        style: { ...sg.style, dashed: r.hid },
+      });
+    }
+  }
+}

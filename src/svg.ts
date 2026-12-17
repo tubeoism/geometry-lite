@@ -111,6 +111,18 @@ export function render(scene: Scene): RenderResult {
         const q = pr.pts.map(S);
         addSamples(q, pr.closed);
         const d = "M" + q.map((p) => `${f(p.x)},${f(p.y)}`).join("L") + (pr.closed ? "Z" : "");
+        let head = "";
+        if (pr.style.arrow && q.length >= 2) {
+          // mũi tên ở điểm cuối
+          const tip = q[q.length - 1], dir = norm(sub(tip, q[q.length - 2]));
+          const L = 0.6 * fontPx, W = 0.22 * fontPx, nn = v(-dir.y, dir.x);
+          const back = sub(tip, mul(dir, L));
+          const p1 = add(back, mul(nn, W)), p2 = sub(back, mul(nn, W));
+          head = `<path d="M${f(tip.x)},${f(tip.y)}L${f(p1.x)},${f(p1.y)}L${f(p2.x)},${f(p2.y)}Z" fill="#000" stroke="none"/>`;
+          const short = [...q.slice(0, -1), sub(tip, mul(dir, L * 0.8))];
+          const d2 = "M" + short.map((p) => `${f(p.x)},${f(p.y)}`).join("L");
+          return `<path d="${d2}" ${strokeAttr(pr.style)}/>` + head;
+        }
         return `<path d="${d}" ${strokeAttr(pr.style)}/>`;
       }
       case "circle": {
@@ -160,6 +172,9 @@ export function render(scene: Scene): RenderResult {
         parts.push(`M${f(p.x)},${f(p.y)}L${f(q.x)},${f(q.y)}`);
       }
       marks.push(`<path d="${parts.join("")}" stroke="#000" stroke-width="1.1" fill="none"/>`);
+    } else if (mk.k === "path") {
+      const q = mk.pts.map(S);
+      marks.push(`<path d="M${q.map((p) => `${f(p.x)},${f(p.y)}`).join("L")}" stroke="#000" stroke-width="1" fill="none"/>`);
     } else {
       const b = S(mk.b), u = norm(sub(S(mk.a), b)), w = norm(sub(S(mk.c), b));
       const sweep = cross(u, w) > 0 ? 1 : 0;
@@ -180,9 +195,15 @@ export function render(scene: Scene): RenderResult {
   const placeText = (center: Vec, text: string, italic: boolean): void => {
     const { w, h } = textSize(text, fontPx, italic);
     boxes.push({ x0: center.x - w / 2, y0: center.y - h / 2, x1: center.x + w / 2, y1: center.y + h / 2 });
+    // Tên điểm kiểu F1, A2' viết chỉ số dưới: F₁, A₂'
+    const m = italic ? /^([A-Za-z]+)(\d+)('*)$/.exec(text) : null;
+    const body = m
+      ? `${esc(m[1])}<tspan font-size="${f(0.7 * fontPx)}" dy="${f(0.25 * fontPx)}">${m[2]}</tspan>` +
+        (m[3] ? `<tspan dy="${f(-0.25 * fontPx)}">${m[3]}</tspan>` : "")
+      : esc(text);
     texts.push(
       `<text x="${f(center.x)}" y="${f(center.y + 0.34 * fontPx)}" font-family="${FONT}" font-size="${f(fontPx)}"` +
-      `${italic ? ' font-style="italic"' : ""} text-anchor="middle" fill="#000">${esc(text)}</text>`,
+      `${italic ? ' font-style="italic"' : ""} text-anchor="middle" fill="#000">${body}</text>`,
     );
   };
   const hits = (b: Box): number => {
@@ -237,6 +258,22 @@ export function render(scene: Scene): RenderResult {
     n: v(0, -1), ne: norm(v(1, -1)), e: v(1, 0), se: norm(v(1, 1)),
     s: v(0, 1), sw: norm(v(-1, 1)), w: v(-1, 0), nw: norm(v(-1, -1)),
   };
+  // Nhãn đặt cố định theo hướng (số trên trục, tên trục)
+  for (const t of scene.texts.filter((x): x is Extract<TextItem, { k: "fixed" }> => x.k === "fixed")) {
+    const p = S(t.p);
+    const { w, h } = textSize(t.text, fontPx, t.italic);
+    // Gốc O: thử thêm các góc khác nếu góc dưới-trái đè lên số trên trục
+    const dirs = t.text === "O" && t.italic ? [t.dir, "sw", "ne", "nw", "se"] : [t.dir];
+    // Số âm dưới trục Ox: canh chữ số (không canh dấu trừ) vào vạch chia
+    if (!t.italic && t.dir === "s" && t.text.startsWith("−")) p.x -= 0.28 * fontPx;
+    let pick = boxAt(p, dirVec[t.dir], w, h, 0.25 * fontPx), best = Infinity;
+    for (const d of dirs) {
+      const cand = boxAt(p, dirVec[d], w, h, 0.25 * fontPx);
+      const sc = dirs.length > 1 ? hits(cand.b) : 0;
+      if (sc < best) { best = sc; pick = cand; }
+    }
+    placeText(pick.c, t.text, t.italic);
+  }
   function bestDir(p: Vec, w: number, h: number): Vec {
     const R = 2.2 * fontPx;
     const inc: number[] = [];
