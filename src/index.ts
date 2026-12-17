@@ -5,3 +5,5 @@ export { run, evaluate } from "./engine.ts";
 export type { Scene, CheckResult } from "./engine.ts";
 export { render, renderSource } from "./svg.ts";
 export type { RenderResult } from "./svg.ts";
+export { toPng, setPngDpi } from "./png.ts";
+export type { PngOptions } from "./png.ts";

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse, run, renderSource, GeoError } from "../src/index.ts";
+import { parse, run, renderSource, toPng, GeoError } from "../src/index.ts";
 import { foot, intersectLines, intersectLineCircle, v } from "../src/geom.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -104,4 +104,16 @@ test("mọi hình mẫu đều vẽ được và qua hết các phép kiểm tra
     assert.ok(svg.includes("</svg>"), f);
     assert.ok(!svg.includes("NaN"), `${f} có toạ độ NaN`);
   }
+});
+
+test("PNG: đúng chữ ký, đúng số điểm ảnh và ghi 300 dpi", () => {
+  const r = renderSource("rect A B C D size 12 8");
+  const png = toPng(r, { dpi: 300 });
+  assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  const widthPx = png.readUInt32BE(16);
+  near(widthPx, Math.round((r.widthCm / 2.54) * 300), 1);
+  const i = png.indexOf("pHYs");
+  assert.ok(i > 0, "thiếu khối pHYs");
+  assert.equal(png.readUInt32BE(i + 4), Math.round(300 / 0.0254));
+  assert.equal(png[i + 12], 1);
 });

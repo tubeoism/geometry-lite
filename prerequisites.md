@@ -8,14 +8,17 @@
 | Node.js | >= 22.18 | `node --version` | Chạy thẳng file `.ts` nhờ type stripping có sẵn, không cần biên dịch |
 
 ## Phụ thuộc npm
-Bản đầu không có phụ thuộc npm nào. Kiểm thử dùng `node:test` có sẵn trong Node.
+| Gói | Phiên bản | Giấy phép | Dùng để | Cài |
+| --- | --- | --- | --- | --- |
+| @resvg/resvg-js | ^2.6.2 | MPL-2.0 | Đổi SVG sang PNG 300 dpi để chèn Word | `npm install` trong thư mục dự án (anh Tu duyệt 17/12/2026) |
 
-## Dự kiến (chưa cài, cần anh duyệt trước)
-| Gói | Dùng để | Trạng thái |
-| --- | --- | --- |
-| @resvg/resvg-js | Đổi SVG sang PNG 300 dpi để chèn Word | Chờ duyệt |
+Kiểm thử dùng `node:test` có sẵn trong Node. Chỉ xuất SVG thì không cần cài gói nào.
+
+## Phông chữ
+Hình dùng Times New Roman. Trên Linux không có phông này, PNG dùng phông thay thế cùng cỡ: Liberation Serif, Tinos hoặc Nimbus Roman (cài một trong số đó, ví dụ gói `fonts-liberation`).
 
 ## Lệnh
 - Vẽ một hình: `node src/cli.ts examples/01-hcn-trung-diem.geo -o out/`
 - Vẽ cả thư mục: `node src/cli.ts examples -o out/`
+- Thêm PNG 300 dpi: `node src/cli.ts examples -o out/ --png`
 - Kiểm thử: `node --test "test/*.test.ts"` (hoặc `npm test`)

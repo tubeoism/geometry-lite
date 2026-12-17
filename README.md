@@ -15,7 +15,8 @@ Bản 0.1 tập trung vào hình lớp 5: hình chữ nhật, hình vuông, tam 
 - **Kiểm tra số liệu.** Lệnh `check` xác nhận ba điểm thẳng hàng, hai đường song song, vuông góc, hai đoạn bằng nhau, điểm nằm trên đường tròn. Đề sai số liệu sẽ bị phát hiện trước khi in.
 - **Báo lỗi theo dòng, bằng tiếng Việt.** Ví dụ: `Dòng 3: không có điểm "Z"`.
 - **Tự đặt nhãn.** Tên điểm và nhãn độ dài được đặt tránh nét vẽ và tránh nhau.
-- **Không phụ thuộc gói ngoài.** Chỉ cần Node.js 22.18 trở lên; mã TypeScript chạy trực tiếp, không cần biên dịch.
+- **Xuất SVG và PNG 300 dpi.** PNG ghi sẵn độ phân giải nên Word chèn vào đúng kích thước cm.
+- **Gọn nhẹ.** Chỉ cần Node.js 22.18 trở lên; mã TypeScript chạy trực tiếp, không cần biên dịch. Gói ngoài duy nhất là `@resvg/resvg-js`, chỉ dùng khi xuất PNG.
 - **Cùng đầu vào cho cùng đầu ra**, nên lưu được file `.geo` cùng đề và vẽ lại bất cứ lúc nào.
 
 ## Cài đặt
@@ -26,7 +27,11 @@ cd geometry-lite
 node --version   # cần >= 22.18
 ```
 
-Không có bước `npm install` nào cho bản này. Xem thêm [prerequisites.md](prerequisites.md).
+```bash
+npm install      # cài @resvg/resvg-js trong thư mục dự án, cần cho xuất PNG
+```
+
+Nếu chỉ cần SVG thì bỏ qua bước này được. Xem thêm [prerequisites.md](prerequisites.md).
 
 ## Dùng nhanh
 
@@ -48,6 +53,8 @@ Vẽ:
 ```bash
 node src/cli.ts hcn.geo -o out/          # một file
 node src/cli.ts examples -o out/         # cả thư mục
+node src/cli.ts hcn.geo -o out/ --png     # thêm file PNG 300 dpi
+node src/cli.ts hcn.geo -o out/ --png --dpi 600
 node src/cli.ts hcn.geo --plan           # in kế hoạch JSON đã phân tích
 ```
 
@@ -56,10 +63,11 @@ CLI in kết quả từng lệnh `check` và trả mã thoát 1 nếu có kiểm
 Dùng như thư viện:
 
 ```ts
-import { renderSource, run } from "./src/index.ts";
+import { renderSource, run, toPng } from "./src/index.ts";
 
-const { svg, widthCm, heightCm } = renderSource(source); // chuỗi SVG
-const scene = run(source);                                // toạ độ, kết quả check
+const result = renderSource(source);       // { svg, widthCm, heightCm }
+const png = toPng(result, { dpi: 300 });  // Buffer PNG
+const scene = run(source);                 // toạ độ, kết quả check
 ```
 
 ## Ngôn ngữ mô tả hình
@@ -170,15 +178,16 @@ npm test
 node --test "test/*.test.ts"
 ```
 
-Bộ kiểm thử phủ trình phân tích, báo lỗi theo dòng, các phép dựng hình, lệnh `check`, đầu ra SVG, và vẽ lại toàn bộ hình mẫu.
+Bộ kiểm thử phủ trình phân tích, báo lỗi theo dòng, các phép dựng hình, lệnh `check`, đầu ra SVG và PNG, và vẽ lại toàn bộ hình mẫu.
 
 ## Đưa hình vào Word
 
-Bản 0.1 xuất SVG. Word 365 chèn SVG trực tiếp (Insert > Pictures) và giữ đúng kích thước cm. Xuất PNG 300 dpi cho các bản Word cũ đang ở lộ trình.
+Word 365 chèn SVG trực tiếp (Insert > Pictures) và giữ đúng kích thước cm. Với Word bản cũ, dùng file PNG xuất bằng `--png`: ảnh 300 dpi, chèn vào là đúng cỡ in.
+
+Chữ trong hình dùng Times New Roman. Máy không có phông này thì dùng phông thay thế cùng cỡ chữ (Liberation Serif, Tinos hoặc Nimbus Roman).
 
 ## Lộ trình
 
-- Xuất PNG 300 dpi
 - Mở rộng hình lớp 6 đến lớp 9: đường tròn nội tiếp, ngoại tiếp, tiếp tuyến, góc nội tiếp
 - Trang soạn thảo xem trước trực tiếp trên trình duyệt
 

@@ -7,7 +7,8 @@ import type { Scene, Prim, LineStyle, TextItem } from "./engine.ts";
 import { run } from "./engine.ts";
 
 const PX_PER_CM = 96 / 2.54;
-const FONT = "'Times New Roman', Times, serif";
+// Không đặt tên phông trong dấu nháy: resvg (xuất PNG) bỏ qua tên có nháy.
+const FONT = "Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif";
 const STROKE = 1.3;
 const STROKE_THICK = 2.1;
 const DASH = "5 3.5";

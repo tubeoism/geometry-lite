@@ -1,6 +1,6 @@
 {
   "name": "geometry-lite",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Thư viện vẽ hình học phục vụ ra đề Toán: mô tả hình bằng văn bản, xuất SVG",
   "license": "MIT",
   "type": "module",
@@ -15,5 +15,8 @@
   "scripts": {
     "render": "node src/cli.ts examples -o out",
     "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2"
   }
 }
