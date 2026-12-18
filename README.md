@@ -2,12 +2,13 @@
 
 Thư viện vẽ hình học phẳng và hình không gian phục vụ ra đề Toán. Anh mô tả hình bằng vài dòng chữ, thư viện tính toạ độ và xuất ra hình SVG đúng kích thước in (đơn vị cm), nét đen trắng, chữ Times, sẵn sàng chèn vào đề.
 
-Bản 0.7 vẽ ba nhóm hình và biểu đồ thống kê:
+Bản 0.8 vẽ ba nhóm hình, biểu đồ thống kê và sơ đồ giải toán Tiểu học:
 
 - **Hình lớp 5:** hình chữ nhật, hình vuông, tam giác, hình thang, hình bình hành, hình tròn, nửa hình tròn, quạt tròn, lưới ô vuông, phần tô và phần gạch chéo.
 - **Hình lớp 6 đến 9:** tia, góc và số đo góc, tia phân giác, tam giác cân, đối xứng tâm và đối xứng trục, phép quay, định lý Ta-lét, góc nội tiếp, góc ở tâm, tứ giác nội tiếp, góc tạo bởi tiếp tuyến và dây, hai đường tròn cắt nhau hoặc tiếp xúc, tiếp tuyến chung, hệ thức lượng trong tam giác vuông; đường trung trực, đa giác đều, phép vị tự, tịnh tiến và biến hình cả tam giác, đường tròn bàng tiếp.
 - **Hình THPT:** trực tâm, trọng tâm, tâm đường tròn ngoại tiếp và nội tiếp, phân giác, tiếp tuyến, vectơ, hệ trục Oxy, elip, hypebol, parabol; hình chóp, lăng trụ, hình hộp, hình nón, hình trụ, mặt cầu, thiết diện; hệ toạ độ Oxyz với mặt phẳng và mặt cầu cho bằng phương trình. Cạnh khuất của hình không gian tự vẽ nét đứt.
 - **Biểu đồ thống kê:** biểu đồ cột, cột kép, đoạn thẳng, hình quạt tròn, tần số ghép nhóm và đa giác tần số, tô đen trắng.
+- **Sơ đồ Tiểu học:** sơ đồ đoạn thẳng cho dạng tổng - tỉ, hiệu - tỉ, tổng - hiệu (phần thêm, phần bớt, ngoặc tổng, phần hơn) và sơ đồ chuyển động đều (mốc, xe đi cùng chiều hoặc ngược chiều, quãng đường giữa hai mốc), nét đen trắng.
 
 | | | |
 |:-:|:-:|:-:|
@@ -28,8 +29,8 @@ Bản 0.7 vẽ ba nhóm hình và biểu đồ thống kê:
 - **Tự đặt nhãn.** Tên điểm và nhãn độ dài được đặt tránh nét vẽ và tránh nhau. Tên như `F1` được viết thành F₁.
 - **Tự ghi số đo.** Lệnh `measure` tính độ dài, số đo góc, diện tích, chu vi và ghi vào hình theo cách viết Việt Nam (dấu phẩy thập phân), tiện cho hình ở phần đáp án.
 - **Tự vẽ nét khuất.** Hình không gian được chiếu song song theo kiểu sách giáo khoa; cạnh nào bị mặt khác che thì tự chuyển nét đứt.
-- **Xuất SVG và PNG 300 dpi.** PNG ghi sẵn độ phân giải nên Word chèn vào đúng kích thước cm.
-- **Gọn nhẹ.** Chỉ cần Node.js 22.18 trở lên; mã TypeScript chạy trực tiếp, không cần biên dịch. Gói ngoài duy nhất là `@resvg/resvg-js`, chỉ dùng khi xuất PNG.
+- **Xuất SVG và PNG 300 dpi.** PNG ghi sẵn độ phân giải nên Word chèn vào đúng kích thước cm. Có gói `@resvg/resvg-js` thì dùng gói này; chưa cài thì tự dùng LibreOffice có sẵn trên máy.
+- **Gọn nhẹ.** Chỉ cần Node.js 22.18 trở lên; mã TypeScript chạy trực tiếp, không cần biên dịch. Gói ngoài duy nhất là `@resvg/resvg-js`, chỉ dùng khi xuất PNG và có thể thay bằng LibreOffice.
 - **Cùng đầu vào cho cùng đầu ra**, nên lưu được file `.geo` cùng đề và vẽ lại bất cứ lúc nào.
 
 ## Cài đặt
@@ -249,6 +250,44 @@ yaxis max 25 step 5
 ```
 
 Số trên biểu đồ viết dấu phẩy thập phân. Máy báo lỗi theo dòng khi số liệu thiếu, thừa hoặc âm, hay khi `max` nhỏ hơn số liệu lớn nhất.
+
+### Sơ đồ Tiểu học
+
+Mỗi file vẽ một sơ đồ (hoặc một biểu đồ). Nét đen trắng; phần thêm được gạch sọc, phần bớt vẽ nét đứt.
+
+**Sơ đồ đoạn thẳng**
+
+| Lệnh | Ý nghĩa |
+| --- | --- |
+| `tape [height h] [gap g]` | Mở sơ đồ đoạn thẳng; `height` là bề cao mỗi hàng, `gap` là khoảng cách giữa hai hàng, tính bằng cm khi in (mặc định 0,5 và 0,42) |
+| `row "Số bé:" 3 [extra x ["nhãn"]] [less x ["nhãn"]] [right "chữ"] [kiểu tô]` | Một hàng gồm 3 phần bằng nhau; `extra` vẽ thêm đoạn dài x phần (gạch sọc), `less` bớt đi x phần (khung nét đứt); `right` ghi chữ ở cuối hàng, ví dụ `"? kg"` |
+| `total "240"` | Ngoặc tổng bên phải, bao mọi hàng |
+| `diff "12 học sinh"` | Mũi tên phần hơn giữa đầu hàng ngắn nhất và hàng dài nhất, có đường gióng nét đứt |
+
+```text
+tape
+row "Số bé:" 3
+row "Số lớn:" 5 extra 0.6 "6"
+total "240"
+```
+
+**Sơ đồ chuyển động**
+
+| Lệnh | Ý nghĩa |
+| --- | --- |
+| `motion [length L]` | Mở sơ đồ chuyển động |
+| `stop A 0` | Mốc A ở vị trí 0 (đầu quãng đường) đến 1 (cuối); mốc ở hai đầu ghi tên sang hai bên, mốc giữa ghi tên bên dưới |
+| `mover "Xe máy" from 0 right ["40 km/giờ"]` | Mũi tên xe xuất phát tại vị trí 0, đi sang phải (`left` là sang trái); mỗi xe một tầng phía trên quãng đường; xuất phát giữa hai mốc thì có đường gióng |
+| `distance A B "120 km"` | Mũi tên kích thước quãng đường AB phía dưới, mỗi đoạn một tầng |
+
+```text
+motion
+stop A 0
+stop B 1
+mover "Xe máy" from 0 right "40 km/giờ"
+mover "Ô tô" from 1 left "60 km/giờ"
+distance A B "120 km"
+```
 
 ### Nhãn và ký hiệu
 

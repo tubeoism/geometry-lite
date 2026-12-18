@@ -1,6 +1,6 @@
 {
   "name": "geometry-lite",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Thư viện vẽ hình học phục vụ ra đề Toán: mô tả hình bằng văn bản, xuất SVG",
   "license": "MIT",
   "type": "module",

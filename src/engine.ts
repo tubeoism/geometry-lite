@@ -14,6 +14,7 @@ import {
 } from "./geom3.ts";
 import { parseEquation } from "./equation.ts";
 import { type ChartState, type ChartKind, chartState, buildChart, vn } from "./chart.ts";
+import { type TapeState, type TapeRow, type MotionState, tapeState, motionState, buildTape, buildMotion } from "./diagram.ts";
 
 // solid: buộc nét liền (hình không gian); arrow: vẽ mũi tên ở đầu cuối.
 export type LineStyle = { dashed: boolean; thick: boolean; solid?: boolean; arrow?: boolean };
@@ -151,6 +152,13 @@ export function evaluate(plan: Plan): Scene {
   const planeLabels: { ring: Vec[]; at: Vec | null; text: string }[] = [];
   // ----- biểu đồ thống kê -----
   let chart: ChartState | null = null;
+  // ----- sơ đồ đoạn thẳng, sơ đồ chuyển động -----
+  let tape: TapeState | null = null;
+  let motion: MotionState | null = null;
+  const oneDiagram = (a: Args): void => {
+    const had = chart?.line ?? tape?.line ?? motion?.line;
+    if (had !== undefined) a.err(`mỗi hình chỉ có một biểu đồ hoặc sơ đồ (đã có ở dòng ${had})`);
+  };
   // ----- ghi lại ký hiệu và nhãn để tự kiểm logic hình ở cuối -----
   const audit = {
     equal: [] as { line: number; n: number; segs: [string, string][] }[],
@@ -1552,7 +1560,7 @@ export function evaluate(plan: Plan): Scene {
       case "chart": {
         // chart bar|line|pie|histogram [values] [percent] [guides] [polygon] [size w h]
         noName();
-        if (chart) a.err(`mỗi hình chỉ có một biểu đồ (đã có ở dòng ${chart.line})`);
+        oneDiagram(a);
         const kind = a.id("loại biểu đồ (bar, line, pie, histogram)").toLowerCase();
         if (!["bar", "line", "pie", "histogram"].includes(kind)) a.err(`không có loại biểu đồ "${kind}"; dùng bar, line, pie hoặc histogram`);
         const ch = chartState(kind as ChartKind, st.line);
@@ -1618,11 +1626,96 @@ export function evaluate(plan: Plan): Scene {
         break;
       }
 
+      // ---------- sơ đồ đoạn thẳng ----------
+      case "tape": {
+        // tape [unit u] [height h] [gap g]
+        noName(); oneDiagram(a);
+        const t = tapeState(st.line);
+        for (;;) {
+          if (a.kw("unit")) t.unit = a.num("độ dài một phần");
+          else if (a.kw("height")) t.height = a.num("bề cao mỗi hàng");
+          else if (a.kw("gap")) t.gap = a.num("khoảng cách giữa hai hàng");
+          else break;
+        }
+        a.done();
+        if (!(t.unit > 0 && t.height > 0 && t.gap > 0)) a.err("unit, height, gap phải dương");
+        tape = t;
+        break;
+      }
+      case "row": case "total": case "diff": {
+        noName();
+        if (!tape) a.err(`"${st.cmd}" phải đứng sau dòng "tape"`);
+        const t = tape!;
+        if (st.cmd === "row") {
+          const r: TapeRow = { name: a.str('tên hàng, ví dụ "Số bé:"'), parts: a.num("số phần bằng nhau"), line: st.line };
+          if (!Number.isInteger(r.parts) || r.parts < 1 || r.parts > 30) a.err("số phần phải là số nguyên từ 1 đến 30");
+          for (;;) {
+            if (a.kw("extra")) { r.extra = a.num("độ dài phần thêm (tính theo một phần)"); if (a.peek()?.t === "str") r.extraText = a.str("nhãn"); }
+            else if (a.kw("less")) { r.less = a.num("độ dài phần bớt (tính theo một phần)"); if (a.peek()?.t === "str") r.lessText = a.str("nhãn"); }
+            else if (a.kw("right")) r.right = a.str("chữ ghi bên phải hàng");
+            else {
+              const w = a.peekId()?.toLowerCase();
+              if (w && FILL_STYLES.has(w)) { a.i++; r.fill = w as FillStyle; } else break;
+            }
+          }
+          a.done();
+          if (r.extra !== undefined && !(r.extra > 0)) a.err("phần thêm phải dương");
+          if (r.less !== undefined && !(r.less > 0 && r.less < r.parts)) a.err("phần bớt phải dương và ngắn hơn hàng");
+          if (r.extra && r.less) a.err("một hàng chỉ có phần thêm hoặc phần bớt");
+          t.rows.push(r);
+        } else if (st.cmd === "total") {
+          if (t.total) a.err('đã có dòng "total"');
+          t.total = a.str("chữ ghi ở ngoặc tổng"); a.done();
+        } else {
+          if (t.diff) a.err('đã có dòng "diff"');
+          t.diff = a.str("chữ ghi phần hơn"); t.diffLine = st.line; a.done();
+        }
+        break;
+      }
+
+      // ---------- sơ đồ chuyển động ----------
+      case "motion": {
+        // motion [length L]
+        noName(); oneDiagram(a);
+        const m = motionState(st.line);
+        if (a.kw("length")) m.length = a.num("độ dài vẽ quãng đường");
+        a.done();
+        if (!(m.length > 0)) a.err("độ dài phải dương");
+        motion = m;
+        break;
+      }
+      case "stop": case "mover": case "distance": {
+        noName();
+        if (!motion) a.err(`"${st.cmd}" phải đứng sau dòng "motion"`);
+        const m = motion!;
+        if (st.cmd === "stop") {
+          const name = a.id("tên mốc"); const at = a.num("vị trí mốc (0 là đầu, 1 là cuối quãng đường)"); a.done();
+          if (m.stops.some((s) => s.name === name)) a.err(`đã có mốc "${name}"`);
+          if (m.stops.some((s) => Math.abs(s.at - at) < 1e-9)) a.err("hai mốc trùng vị trí");
+          m.stops.push({ name, at, line: st.line });
+        } else if (st.cmd === "mover") {
+          const name = a.str('tên người hoặc xe, ví dụ "Xe máy"');
+          if (!a.kw("from")) a.err('cần "from vị_trí", ví dụ mover "Ô tô" from 0 right');
+          const from = a.num("vị trí xuất phát (0 đến 1)");
+          const d = a.id('hướng đi ("left" hoặc "right")').toLowerCase();
+          if (d !== "left" && d !== "right") a.err('hướng đi là "left" hoặc "right"');
+          const text = a.peek()?.t === "str" ? a.str("vận tốc") : undefined;
+          a.done();
+          m.movers.push({ name, from, dir: d === "right" ? 1 : -1, text, line: st.line });
+        } else {
+          const p = a.id("mốc đầu"), q = a.id("mốc cuối"); const text = a.str('chữ ghi, ví dụ "120 km"'); a.done();
+          m.distances.push({ a: p, b: q, text, line: st.line });
+        }
+        break;
+      }
+
       default:
         a.err(`không có lệnh "${st.cmd}"`);
     }
   }
   if (chart) buildChart(chart, scene, (line, msg) => { throw new GeoError(line, msg); });
+  if (tape) buildTape(tape, scene, (line, msg) => { throw new GeoError(line, msg); });
+  if (motion) buildMotion(motion, scene, (line, msg) => { throw new GeoError(line, msg); });
   // Nhãn mặt phẳng: đặt sau cùng để tránh mọi điểm đã có, trong miếng mặt phẳng, gần một góc.
   for (const pl of planeLabels) {
     let at = pl.at;

@@ -471,3 +471,40 @@ test("mọi hình mẫu qua được bước tự kiểm", () => {
     assert.deepEqual(fails(readFileSync(join(examplesDir, f), "utf8")), [], f);
   }
 });
+
+// ---------- Sơ đồ Tiểu học ----------
+
+test("sơ đồ đoạn thẳng: số ô, phần thêm gạch sọc, ngoặc tổng, mũi tên phần hơn", () => {
+  const sc = run('tape\nrow "Số bé:" 3\nrow "Số lớn:" 5 extra 0.6 "6"\ntotal "240"\ndiff "?"');
+  const boxes = sc.prims.filter((p) => p.k === "poly" && p.closed);
+  assert.equal(boxes.length, 3 + 5 + 1);
+  assert.equal(sc.fills.filter((f) => f.style === "hatch").length, 1);
+  const texts = sc.texts.map((t) => t.text);
+  for (const t of ["Số bé:", "Số lớn:", "6", "240", "?"]) assert.ok(texts.includes(t), t);
+  assert.equal(sc.prims.filter((p) => p.k === "poly" && p.style.arrow).length, 2);
+  // hàng cao khoảng 0,5 cm khi in, dù sơ đồ có ít hay nhiều phần
+  for (const src of ['tape\nrow "A:" 2', 'tape\nrow "A:" 12']) {
+    const r = renderSource(src);
+    assert.ok(r.heightCm > 0.4 && r.heightCm < 1.2, `${src}: cao ${r.heightCm}`);
+  }
+});
+
+test("sơ đồ đoạn thẳng: báo lỗi theo dòng", () => {
+  assert.throws(() => run('row "A:" 3'), /Dòng 1: .*"tape"/);
+  assert.throws(() => run('tape\nrow "A:" 2.5'), /Dòng 2: số phần/);
+  assert.throws(() => run('tape\nrow "A:" 3\ndiff "5"'), /hai hàng/);
+  assert.throws(() => run('tape\nchart bar'), /Dòng 2: mỗi hình chỉ có một/);
+});
+
+test("sơ đồ chuyển động: quãng đường, mốc, mũi tên xe đen trắng, quãng giữa hai mốc", () => {
+  const src = 'motion\nstop A 0\nstop B 1\nstop C 0.4\nmover "Xe máy" from 0 right "40 km/giờ"\nmover "Ô tô" from 1 left "60 km/giờ"\ndistance A B "120 km"';
+  const sc = run(src);
+  const texts = sc.texts.map((t) => t.text);
+  for (const t of ["A", "B", "C", "Xe máy: 40 km/giờ", "Ô tô: 60 km/giờ", "120 km"]) assert.ok(texts.includes(t), t);
+  const arrows = sc.prims.filter((p) => p.k === "poly" && p.style.arrow);
+  assert.equal(arrows.length, 2 + 2);
+  const svg = renderSource(src).svg;
+  assert.ok(!/#(c0392b|1f6fb4)/i.test(svg), "không dùng màu");
+  assert.throws(() => run('motion\nstop A 0\nstop B 1\ndistance A D "5 km"'), /Dòng 4: chưa có mốc "D"/);
+  assert.throws(() => run('motion\nstop A 0\nstop B 1\nmover "X" from 0 up'), /left.*right/);
+});

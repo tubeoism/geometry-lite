@@ -10,7 +10,9 @@
 ## Phụ thuộc npm
 | Gói | Phiên bản | Giấy phép | Dùng để | Cài |
 | --- | --- | --- | --- | --- |
-| @resvg/resvg-js | ^2.6.2 | MPL-2.0 | Đổi SVG sang PNG 300 dpi để chèn Word | `npm install` trong thư mục dự án (anh Tu duyệt 17/12/2026) |
+| @resvg/resvg-js | ^2.6.2 | MPL-2.0 | Đổi SVG sang PNG 300 dpi để chèn Word | Không bắt buộc. `npm install` trong thư mục dự án (anh Tu duyệt 17/12/2026) |
+
+Chưa cài @resvg/resvg-js thì lệnh `--png` tự dùng LibreOffice (`soffice --version`), nếu máy có. Không có cả hai thì chỉ xuất được SVG.
 
 Kiểm thử dùng `node:test` có sẵn trong Node. Chỉ xuất SVG thì không cần cài gói nào.
 
