@@ -2,11 +2,12 @@
 
 Thư viện vẽ hình học phẳng và hình không gian phục vụ ra đề Toán. Anh mô tả hình bằng vài dòng chữ, thư viện tính toạ độ và xuất ra hình SVG đúng kích thước in (đơn vị cm), nét đen trắng, chữ Times, sẵn sàng chèn vào đề.
 
-Bản 0.6 có ba nhóm hình:
+Bản 0.7 vẽ ba nhóm hình và biểu đồ thống kê:
 
 - **Hình lớp 5:** hình chữ nhật, hình vuông, tam giác, hình thang, hình bình hành, hình tròn, nửa hình tròn, quạt tròn, lưới ô vuông, phần tô và phần gạch chéo.
 - **Hình lớp 6 đến 9:** tia, góc và số đo góc, tia phân giác, tam giác cân, đối xứng tâm và đối xứng trục, phép quay, định lý Ta-lét, góc nội tiếp, góc ở tâm, tứ giác nội tiếp, góc tạo bởi tiếp tuyến và dây, hai đường tròn cắt nhau hoặc tiếp xúc, tiếp tuyến chung, hệ thức lượng trong tam giác vuông; đường trung trực, đa giác đều, phép vị tự, tịnh tiến và biến hình cả tam giác, đường tròn bàng tiếp.
 - **Hình THPT:** trực tâm, trọng tâm, tâm đường tròn ngoại tiếp và nội tiếp, phân giác, tiếp tuyến, vectơ, hệ trục Oxy, elip, hypebol, parabol; hình chóp, lăng trụ, hình hộp, hình nón, hình trụ, mặt cầu, thiết diện; hệ toạ độ Oxyz với mặt phẳng và mặt cầu cho bằng phương trình. Cạnh khuất của hình không gian tự vẽ nét đứt.
+- **Biểu đồ thống kê:** biểu đồ cột, cột kép, đoạn thẳng, hình quạt tròn, tần số ghép nhóm và đa giác tần số, tô đen trắng.
 
 | | | |
 |:-:|:-:|:-:|
@@ -17,6 +18,7 @@ Bản 0.6 có ba nhóm hình:
 | ![](docs/samples/11-tam-giac-duong-thang-euler.svg) | ![](docs/samples/15-elip.svg) | ![](docs/samples/13-tiep-tuyen.svg) |
 | ![](docs/samples/18-chop-tu-giac-deu.svg) | ![](docs/samples/21-hinh-hop-thiet-dien.svg) | ![](docs/samples/22-hinh-non.svg) |
 | ![](docs/samples/43-he-truc-oxyz.svg) | ![](docs/samples/44-mat-phang-doan-chan.svg) | ![](docs/samples/45-mat-cau-phuong-trinh.svg) |
+| ![](docs/samples/48-bieu-do-cot-kep.svg) | ![](docs/samples/50-bieu-do-quat-tron.svg) | ![](docs/samples/51-tan-so-ghep-nhom.svg) |
 
 ## Đặc điểm
 
@@ -160,6 +162,8 @@ Mỗi lệnh một dòng, hoặc nhiều lệnh trên một dòng cách nhau b�
 
 `VÙNG` là một trong: danh sách điểm `A B C`, `poly A B C`, `circle c`, `sector O A B`, `semicircle A B [flip]`. Ví dụ phần hình vuông nằm ngoài hình tròn nội tiếp: `fill A B C D minus circle c gray`.
 
+Ngoài năm kiểu tô trên còn các mẫu đen trắng, in máy photo vẫn phân biệt được: `rhatch` (gạch chéo ngược), `cross` (gạch ô trám), `dots` (chấm), `vlines` (kẻ dọc), `hlines` (kẻ ngang). Các mẫu này dùng được ở mọi chỗ nhận kiểu tô, kể cả biểu đồ.
+
 ### Hình phẳng THPT
 
 | Lệnh | Ý nghĩa |
@@ -216,6 +220,36 @@ Theo quy ước lớp 12: trục Ox hướng chéo xuống bên trái (về phí
 
 Mặt phẳng đã đặt tên dùng được ở mọi chỗ cần mặt phẳng: `X = meetplane A B plane P`, `H = projplane S P`, `check perpplane A B P`, `check parallelplane A B P`.
 
+### Biểu đồ thống kê
+
+Mỗi file vẽ một biểu đồ, nét đen trắng như sách giáo khoa. Dòng đầu chọn loại biểu đồ, các dòng sau cho số liệu.
+
+| Lệnh | Ý nghĩa |
+| --- | --- |
+| `chart bar [values] [guides] [size w h]` | Biểu đồ cột; nhiều dãy `series` thành biểu đồ cột kép, có chú giải |
+| `chart line [values] [guides]` | Biểu đồ đoạn thẳng; `guides` kẻ đường gióng xuống trục hoành |
+| `chart pie [percent \| values] [size r]` | Biểu đồ hình quạt tròn, bắt đầu từ phía trên, theo chiều kim đồng hồ; mặc định ghi phần trăm |
+| `chart histogram [values] [polygon] [guides]` | Biểu đồ tần số ghép nhóm; `polygon` vẽ thêm đa giác tần số |
+| `categories "6A" "6B" ...` | Tên các cột, các điểm hoặc các phần của hình quạt |
+| `classes 150 155 160 ...` | Đầu mút các nhóm (biểu đồ ghép nhóm); nhóm đầu không bắt đầu từ 0 thì trục hoành có dấu ngắt |
+| `series ["Tên"] 12 18 9 ... [kiểu tô]` | Một dãy số liệu; tên dãy dùng cho chú giải |
+| `xlabel "Lớp"`, `ylabel "Số học sinh"` | Tên trục hoành, trục tung |
+| `yaxis [max m] [step s] [grid]` | Giá trị lớn nhất và bước chia trên trục tung (mặc định tự chọn), `grid` kẻ đường ngang |
+
+Ví dụ biểu đồ cột kép:
+
+```text
+chart bar values
+categories "6A" "6B" "6C" "6D"
+series "Nam" 20 18 22 17 gray
+series "Nữ" 16 21 15 19 hatch
+xlabel "Lớp"
+ylabel "Số học sinh"
+yaxis max 25 step 5
+```
+
+Số trên biểu đồ viết dấu phẩy thập phân. Máy báo lỗi theo dòng khi số liệu thiếu, thừa hoặc âm, hay khi `max` nhỏ hơn số liệu lớn nhất.
+
 ### Nhãn và ký hiệu
 
 | Lệnh | Ý nghĩa |
@@ -266,7 +300,7 @@ Mặt phẳng đã đặt tên dùng được ở mọi chỗ cần mặt phẳn
 
 ## Hình mẫu
 
-Thư mục [examples](examples) có 10 bài lớp 5, 14 bài THPT, 18 bài lớp 6 đến 9 và 4 bài hệ toạ độ Oxyz, hình đã vẽ nằm ở [docs/samples](docs/samples):
+Thư mục [examples](examples) có 10 bài lớp 5, 14 bài THPT, 18 bài lớp 6 đến 9, 4 bài hệ toạ độ Oxyz và 5 biểu đồ thống kê, hình đã vẽ nằm ở [docs/samples](docs/samples):
 
 | File | Nội dung |
 | --- | --- |
@@ -316,6 +350,11 @@ Thư mục [examples](examples) có 10 bài lớp 5, 14 bài THPT, 18 bài lớp
 | `44-mat-phang-doan-chan` | Lớp 12: mặt phẳng theo phương trình đoạn chắn, hình chiếu của O |
 | `45-mat-cau-phuong-trinh` | Lớp 12: mặt cầu cho bằng phương trình, tâm và bán kính |
 | `46-mat-phang-song-song-truc` | Lớp 12: mặt phẳng song song trục Oz và mặt phẳng song song (Oxy) |
+| `47-bieu-do-cot` | Lớp 6: biểu đồ cột, ghi số liệu trên đầu cột |
+| `48-bieu-do-cot-kep` | Lớp 6: biểu đồ cột kép có chú giải |
+| `49-bieu-do-doan-thang` | Lớp 7: biểu đồ đoạn thẳng, đường gióng |
+| `50-bieu-do-quat-tron` | Lớp 7: biểu đồ hình quạt tròn, ghi phần trăm |
+| `51-tan-so-ghep-nhom` | Lớp 10, 11: biểu đồ tần số ghép nhóm và đa giác tần số |
 
 ## Kiểm thử
 
@@ -325,7 +364,7 @@ npm test
 node --test "test/*.test.ts"
 ```
 
-Bộ kiểm thử phủ trình phân tích, báo lỗi theo dòng, các phép dựng hình phẳng và không gian, việc tự chọn nét khuất, thiết diện, lệnh `check`, đầu ra SVG và PNG, và vẽ lại toàn bộ hình mẫu.
+Bộ kiểm thử phủ trình phân tích, báo lỗi theo dòng, các phép dựng hình phẳng và không gian, việc tự chọn nét khuất, thiết diện, lệnh `check`, hệ toạ độ Oxyz, biểu đồ, đầu ra SVG và PNG, và vẽ lại toàn bộ hình mẫu.
 
 ## Đưa hình vào Word
 

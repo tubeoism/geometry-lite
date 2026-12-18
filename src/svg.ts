@@ -28,6 +28,16 @@ const f = (x: number): string => {
 const esc = (s: string): string =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/** Mẫu tô đen trắng (ô 6×6 px). */
+const PATTERNS: Partial<Record<string, string>> = {
+  hatch: `<path d="M-1,1L1,-1M0,6L6,0M5,7L7,5" stroke="#000" stroke-width="0.7"/>`,
+  rhatch: `<path d="M-1,5L1,7M0,0L6,6M5,-1L7,1" stroke="#000" stroke-width="0.7"/>`,
+  cross: `<path d="M-1,1L1,-1M0,6L6,0M5,7L7,5M-1,5L1,7M0,0L6,6M5,-1L7,1" stroke="#000" stroke-width="0.6"/>`,
+  vlines: `<path d="M3,0V6" stroke="#000" stroke-width="0.7"/>`,
+  hlines: `<path d="M0,3H6" stroke="#000" stroke-width="0.7"/>`,
+  dots: `<rect width="6" height="6" fill="#fff"/><circle cx="1.5" cy="1.5" r="0.85" fill="#000"/><circle cx="4.5" cy="4.5" r="0.85" fill="#000"/>`,
+};
+
 export function render(scene: Scene): RenderResult {
   const fontPx = (scene.settings.fontPt * 96) / 72;
 
@@ -80,14 +90,12 @@ export function render(scene: Scene): RenderResult {
     if (fl.style === "light") fill = "#eeeeee";
     if (fl.style === "dark") fill = "#a6a6a6";
     if (fl.style === "white") fill = "#ffffff";
-    if (fl.style === "hatch") {
-      if (!defs.length) {
-        defs.push(
-          `<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse">` +
-          `<path d="M-1,1L1,-1M0,6L6,0M5,7L7,5" stroke="#000" stroke-width="0.7"/></pattern>`,
-        );
+    const pat = PATTERNS[fl.style];
+    if (pat) {
+      if (!defs.some((d) => d.includes(`id="${fl.style}"`))) {
+        defs.push(`<pattern id="${fl.style}" width="6" height="6" patternUnits="userSpaceOnUse">${pat}</pattern>`);
       }
-      fill = "url(#hatch)";
+      fill = `url(#${fl.style})`;
     }
     fillParts.push(`<path d="${d}" fill="${fill}" fill-rule="evenodd" stroke="none"/>`);
   }

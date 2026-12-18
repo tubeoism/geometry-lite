@@ -13,10 +13,11 @@ import {
   sectionPolygon, containsPoint,
 } from "./geom3.ts";
 import { parseEquation } from "./equation.ts";
+import { type ChartState, type ChartKind, chartState, buildChart } from "./chart.ts";
 
 // solid: buộc nét liền (hình không gian); arrow: vẽ mũi tên ở đầu cuối.
 export type LineStyle = { dashed: boolean; thick: boolean; solid?: boolean; arrow?: boolean };
-export type FillStyle = "gray" | "light" | "dark" | "hatch" | "white";
+export type FillStyle = "gray" | "light" | "dark" | "hatch" | "white" | "rhatch" | "cross" | "dots" | "vlines" | "hlines";
 
 export type Prim =
   | { k: "poly"; pts: Vec[]; closed: boolean; style: LineStyle }
@@ -59,7 +60,7 @@ export type Scene = {
 type Circle = { c: Vec; r: number; line: number };
 
 const LINE_STYLES = new Set(["dashed", "thick", "solid"]);
-const FILL_STYLES = new Set(["gray", "light", "dark", "hatch", "white"]);
+const FILL_STYLES = new Set(["gray", "light", "dark", "hatch", "white", "rhatch", "cross", "dots", "vlines", "hlines"]);
 const DIRS = new Set(["n", "ne", "e", "se", "s", "sw", "w", "nw"]);
 
 /** Bộ đọc tham số cho một câu lệnh, báo lỗi rõ ràng kèm số dòng. */
@@ -148,6 +149,8 @@ export function evaluate(plan: Plan): Scene {
   const spheres = new Map<string, Sphere>();
   let axesBox: [Vec3, Vec3] | null = null;
   const planeLabels: { ring: Vec[]; at: Vec | null; text: string }[] = [];
+  // ----- biểu đồ thống kê -----
+  let chart: ChartState | null = null;
 
   const getP = (a: Args, name: string): Vec => {
     const p = pts.get(name);
@@ -1517,10 +1520,82 @@ export function evaluate(plan: Plan): Scene {
         break;
       }
 
+
+      // ---------- biểu đồ thống kê ----------
+      case "chart": {
+        // chart bar|line|pie|histogram [values] [percent] [guides] [polygon] [size w h]
+        noName();
+        if (chart) a.err(`mỗi hình chỉ có một biểu đồ (đã có ở dòng ${chart.line})`);
+        const kind = a.id("loại biểu đồ (bar, line, pie, histogram)").toLowerCase();
+        if (!["bar", "line", "pie", "histogram"].includes(kind)) a.err(`không có loại biểu đồ "${kind}"; dùng bar, line, pie hoặc histogram`);
+        const ch = chartState(kind as ChartKind, st.line);
+        for (;;) {
+          if (a.kw("values")) { ch.values = true; if (kind === "pie") ch.percent = false; }
+          else if (a.kw("percent")) ch.percent = true;
+          else if (a.kw("guides")) ch.guides = true;
+          else if (a.kw("polygon")) ch.polygon = true;
+          else if (a.kw("size")) {
+            if (kind === "pie") { ch.height = 2 * a.num("bán kính"); }
+            else { ch.width = a.num("bề rộng"); ch.height = a.num("chiều cao"); }
+          } else break;
+        }
+        a.done();
+        if (ch.polygon && kind !== "histogram") a.err('"polygon" (đa giác tần số) chỉ dùng cho biểu đồ histogram');
+        if (!(ch.width > 0 && ch.height > 0)) a.err("kích thước biểu đồ phải dương");
+        chart = ch;
+        break;
+      }
+      case "categories": case "classes": case "series": case "xlabel": case "ylabel": case "yaxis": {
+        noName();
+        if (!chart) a.err(`"${st.cmd}" phải đứng sau dòng "chart ..."`);
+        const ch = chart!;
+        if (st.cmd === "categories") {
+          if (ch.categories) a.err('đã có dòng "categories"');
+          const list: string[] = [];
+          while (a.more()) { a.skipComma(); list.push(a.str("tên")); }
+          if (list.length === 0) a.err('"categories" cần ít nhất một tên trong dấu " "');
+          ch.categories = list; ch.categoriesLine = st.line;
+        } else if (st.cmd === "classes") {
+          if (ch.kind !== "histogram") a.err('"classes" chỉ dùng cho biểu đồ histogram');
+          const list: number[] = [];
+          while (a.more()) list.push(a.num("đầu mút nhóm"));
+          if (list.length < 2) a.err('"classes" cần ít nhất hai đầu mút');
+          for (let i = 1; i < list.length; i++) if (!(list[i] > list[i - 1])) a.err("các đầu mút nhóm phải tăng dần");
+          ch.classes = list; ch.classesLine = st.line;
+        } else if (st.cmd === "series") {
+          const sr: { name?: string; values: number[]; style?: FillStyle; line: number } = { values: [], line: st.line };
+          if (a.peek()?.t === "str") sr.name = a.str("tên dãy");
+          while (a.more() && a.peek()?.t !== "id") sr.values.push(a.num("số liệu"));
+          const w = a.peekId()?.toLowerCase();
+          if (w && FILL_STYLES.has(w)) { a.i++; sr.style = w as FillStyle; }
+          a.done();
+          if (sr.values.length === 0) a.err('"series" cần ít nhất một số liệu');
+          if (sr.style && (ch.kind === "line" || ch.kind === "pie")) a.err(`biểu đồ ${ch.kind === "line" ? "đoạn thẳng" : "hình quạt tròn"} tự chọn kiểu nét, kiểu tô`);
+          ch.series.push(sr);
+        } else if (st.cmd === "xlabel" || st.cmd === "ylabel") {
+          const t = a.str("tên trục"); a.done();
+          if (st.cmd === "xlabel") ch.xlabel = t; else ch.ylabel = t;
+        } else {
+          if (ch.kind === "pie") a.err('biểu đồ hình quạt tròn không có trục');
+          for (;;) {
+            if (a.kw("max")) ch.ymax = a.num("giá trị lớn nhất");
+            else if (a.kw("step")) ch.ystep = a.num("bước chia");
+            else if (a.kw("grid")) ch.grid = true;
+            else break;
+          }
+          a.done();
+          if (ch.ystep !== undefined && !(ch.ystep > 0)) a.err("bước chia phải dương");
+          if (ch.ymax !== undefined && !(ch.ymax > 0)) a.err("giá trị lớn nhất phải dương");
+          ch.yaxisLine = st.line;
+        }
+        break;
+      }
+
       default:
         a.err(`không có lệnh "${st.cmd}"`);
     }
   }
+  if (chart) buildChart(chart, scene, (line, msg) => { throw new GeoError(line, msg); });
   // Nhãn mặt phẳng: đặt sau cùng để tránh mọi điểm đã có, trong miếng mặt phẳng, gần một góc.
   for (const pl of planeLabels) {
     let at = pl.at;

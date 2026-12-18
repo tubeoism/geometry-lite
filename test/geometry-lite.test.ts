@@ -362,3 +362,42 @@ test("mặt phẳng, mặt cầu theo phương trình và các phép kiểm tra"
   const bad = run('axes3 3 3 3\nP = plane "x + y + z = 1"\nA = (1, 1, 1)\ncheck onplane A P');
   assert.equal(bad.checks[0].ok, false);
 });
+
+test("biểu đồ cột, cột kép: chiều cao cột theo số liệu, có chú giải", () => {
+  const sc = run('chart bar values\ncategories "6A" "6B"\nseries 10 20\nyaxis max 20 step 5');
+  const bars = sc.fills.filter((f) => f.rings[0].length === 4);
+  assert.equal(bars.length, 2);
+  const h = bars.map((b) => Math.max(...b.rings[0].map((p) => p.y)));
+  near(h[1], 2 * h[0]);
+  assert.ok(sc.texts.some((t) => t.text === "20"));
+  const kep = run('chart bar\ncategories "6A" "6B"\nseries "Nam" 3 4\nseries "Nữ" 5 2 hatch');
+  assert.ok(kep.texts.some((t) => t.text === "Nữ"));
+  assert.ok(kep.fills.some((f) => f.style === "hatch"));
+  assert.throws(() => run('chart bar\ncategories "A" "B"\nseries 1 2 3'), /đúng 2 số liệu/);
+  assert.throws(() => run('chart bar\ncategories "A"\nseries 5\nyaxis max 3'), /nhỏ hơn số liệu lớn nhất/);
+  assert.throws(() => run('series 1 2'), /chart/);
+  assert.throws(() => run('chart bar\ncategories "A"\nseries -1'), /không được âm/);
+});
+
+test("biểu đồ hình quạt tròn: phần trăm dấu phẩy, đủ 360 độ", () => {
+  const sc = run('chart pie\ncategories "A" "B" "C"\nseries 1 1 1');
+  assert.deepEqual(sc.texts.filter((t) => t.text.endsWith("%")).map((t) => t.text), ["33,3%", "33,3%", "33,3%"]);
+  assert.equal(sc.texts.filter((t) => ["A", "B", "C"].includes(t.text)).length, 3);
+  const v = run('chart pie values\ncategories "A" "B"\nseries 3 5');
+  assert.ok(v.texts.some((t) => t.text === "5") && !v.texts.some((t) => t.text.endsWith("%")));
+});
+
+test("biểu đồ đoạn thẳng và tần số ghép nhóm", () => {
+  const ln = run('chart line values\ncategories "1" "2" "3"\nseries 1 3 2\nseries "B" 2 2 2');
+  assert.equal(ln.points.filter((p) => p.dot).length, 6);
+  const hi = run('chart histogram polygon\nclasses 150 155 160 165\nseries 2 5 3');
+  assert.ok(hi.texts.some((t) => t.text === "165"));
+  assert.ok(hi.prims.some((p) => p.k === "poly" && p.pts.length === 6)); // trục hoành có dấu cắt
+  assert.throws(() => run('chart histogram\nclasses 1 3 2\nseries 1 1'), /tăng dần/);
+  assert.throws(() => run('chart bar polygon'), /histogram/);
+});
+
+test("các mẫu tô đen trắng mới có trong SVG", () => {
+  const { svg } = renderSource("A = (0,0); B = (2,0); C = (2,2); D = (0,2)\nfill A B C dots\nfill A C D cross\nfill A B D rhatch");
+  for (const id of ["dots", "cross", "rhatch"]) assert.match(svg, new RegExp(`<pattern id="${id}"`));
+});
