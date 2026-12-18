@@ -190,12 +190,15 @@ export function render(scene: Scene): RenderResult {
 
   // 4) Ký hiệu
   const marks: string[] = [];
+  // Điểm mẫu trên ký hiệu (gạch, góc vuông, cung) để nhãn độ dài không đè lên ký hiệu
+  const markPts: Vec[] = [];
   const m = 0.55 * fontPx;
   for (const mk of scene.marks) {
     if (mk.k === "right") {
       const b = S(mk.b), u = norm(sub(S(mk.a), b)), w = norm(sub(S(mk.c), b));
       const p1 = add(b, mul(u, m)), p2 = add(p1, mul(w, m)), p3 = add(b, mul(w, m));
       marks.push(`<path d="M${f(p1.x)},${f(p1.y)}L${f(p2.x)},${f(p2.y)}L${f(p3.x)},${f(p3.y)}" stroke="#000" stroke-width="1" fill="none"/>`);
+      markPts.push(p1, p2, p3, mul(add(p1, p2), 0.5), mul(add(p2, p3), 0.5));
     } else if (mk.k === "ticks") {
       const a = S(mk.a), b = S(mk.b), mid = mul(add(a, b), 0.5);
       const t = norm(sub(b, a)), nn = v(-t.y, t.x);
@@ -205,6 +208,7 @@ export function render(scene: Scene): RenderResult {
         const c = add(mid, mul(t, (k - (mk.n - 1) / 2) * 3.2));
         const p = add(c, mul(nn, half)), q = sub(c, mul(nn, half));
         parts.push(`M${f(p.x)},${f(p.y)}L${f(q.x)},${f(q.y)}`);
+        markPts.push(p, q, c);
       }
       marks.push(`<path d="${parts.join("")}" stroke="#000" stroke-width="1.1" fill="none"/>`);
     } else if (mk.k === "path") {
@@ -228,6 +232,10 @@ export function render(scene: Scene): RenderResult {
         const g = 2.5 / r;
         const p = add(b, mul(gu ? turn(u, w, g) : u, r)), q = add(b, mul(gw ? turn(w, u, g) : w, r));
         parts.push(`M${f(p.x)},${f(p.y)}A${f(r)},${f(r)} 0 0 ${sweep} ${f(q.x)},${f(q.y)}`);
+        for (let j = 0; j <= 4; j++) {
+          const dv = add(mul(u, 1 - j / 4), mul(w, j / 4));
+          if (len(dv) > 1e-6) markPts.push(add(b, mul(norm(dv), r)));
+        }
       }
       marks.push(`<path d="${parts.join("")}" stroke="#000" stroke-width="1" fill="none"/>`);
     }
@@ -262,6 +270,8 @@ export function render(scene: Scene): RenderResult {
   const hits = (b: Box): number => {
     let n = 0;
     for (const p of samples) if (p.x > b.x0 - 1 && p.x < b.x1 + 1 && p.y > b.y0 - 1 && p.y < b.y1 + 1) n++;
+    const mg = 0.2 * fontPx;
+    for (const p of markPts) if (p.x > b.x0 - mg && p.x < b.x1 + mg && p.y > b.y0 - mg && p.y < b.y1 + mg) n += 3;
     for (const o of boxes) if (b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0) n += 50;
     return n;
   };
@@ -273,7 +283,7 @@ export function render(scene: Scene): RenderResult {
 
   // Chừa chỗ quanh các điểm có tên để nhãn độ dài không đè lên tên điểm
   const ptBoxes: Box[] = scene.points.filter((p) => p.label).map((p) => {
-    const q = S(p.p), r = 0.75 * fontPx;
+    const q = S(p.p), r = 1.1 * fontPx;
     return { x0: q.x - r, y0: q.y - r, x1: q.x + r, y1: q.y + r };
   });
   const reserved = (b: Box): number =>

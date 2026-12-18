@@ -1,5 +1,5 @@
 # Lớp 7: Cho tam giác ABC. Đường trung trực của BC cắt BC tại M và cắt AC tại E. Chứng minh EB = EC.
-triangle A B C sides 7 6 3.5
+triangle A B C sides 7 6 4.5
 M = midpoint B C
 E = perpbisector B C meet A C
 perpbisector B C dashed

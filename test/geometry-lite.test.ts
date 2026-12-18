@@ -422,3 +422,52 @@ test("nhãn nằm trên vùng gạch sọc có nền trắng, nhãn ngoài vùng
   const plain = renderSource('rect A B C D size 12 8\nlabel A B "12 cm"').svg;
   assert.equal((plain.match(/<rect [^>]*fill="#fff"/g) ?? []).length, 0);
 });
+
+const fails = (src: string) => run(src).checks.filter((c) => !c.ok && c.text.startsWith("tự kiểm")).map((c) => c.text);
+
+test("tự kiểm: dấu bằng nhau trên một phần đoạn có điểm chia bị ẩn thì báo lỗi", () => {
+  const base = "triangle A B C base 12 height 7 apex 0.38\nN = on A C 1/4\nseg B N\n";
+  const bad = base + "Q = midpoint A C\nhide Q\nmark equal A N, N Q 2";
+  assert.equal(fails(bad).length, 1);
+  assert.match(fails(bad)[0], /NQ/);
+  const good = base + "Q = on A C 2/4\nR = on A C 3/4\nhide Q R\nmark equal A N, N Q, Q R, R C 2";
+  assert.deepEqual(fails(good), []);
+  // hiện tên điểm chia thì không còn hiểu nhầm
+  assert.deepEqual(fails(base + "Q = midpoint A C\nmark equal A N, N Q 2"), []);
+});
+
+test("tự kiểm: cùng số gạch, cùng số cung phải bằng nhau; ký hiệu vuông phải đặt ở góc vuông", () => {
+  const src = "A = (0, 0); B = (4, 0); C = (1, 3)\npolygon A B C\n";
+  assert.equal(fails(src + "mark equal A B, A C").length, 1);
+  assert.equal(fails(src + "mark angle B A C\nmark angle A B C").length, 1);
+  assert.equal(fails(src + "mark right B A C").length, 1);
+  assert.deepEqual(fails("rect A B C D size 4 3\nmark right A\nmark equal A B, D C"), []);
+});
+
+test("tự kiểm: góc gần vuông mà không đánh dấu thì báo, góc vuông thật hay lệch rõ thì không", () => {
+  assert.equal(fails("triangle A B C base 12 height 6 apex 0.38").length, 1);
+  assert.deepEqual(fails("triangle A B C base 12 height 7 apex 0.38"), []);
+  assert.deepEqual(fails("rect A B C D size 5 3"), []);
+});
+
+test("tự kiểm: nhãn độ dài, nhãn góc phải khớp tỉ lệ hình, trừ khi scale free", () => {
+  const l = "rect A B C D size 16 10\nlabel A B \"16 m\"\nlabel B C \"1.000 cm\"\n";
+  assert.deepEqual(fails(l), []);
+  const bad = "rect A B C D size 16 10\nlabel A B \"16 m\"\nlabel B C \"12 m\"\nlabel D C \"16 m\"";
+  assert.equal(fails(bad).length, 1);
+  assert.match(fails(bad)[0], /BC/);
+  assert.deepEqual(fails("scale free\n" + bad), []);
+  const ang = "A = (0, 0); B = (4, 0); C = (2, 3)\npolygon A B C\nlabel angle B A C \"60°\"";
+  assert.equal(fails(ang).length, 1);
+});
+
+test("tự kiểm: số thập phân phải viết dấu phẩy", () => {
+  assert.equal(fails("A = (0, 0); B = (2.5, 0)\nseg A B\nlabel A B \"2.5 cm\"").length, 1);
+  assert.deepEqual(fails("A = (0, 0); B = (2.5, 0)\nseg A B\nlabel A B \"2,5 cm\""), []);
+});
+
+test("mọi hình mẫu qua được bước tự kiểm", () => {
+  for (const f of readdirSync(examplesDir).filter((x) => x.endsWith(".geo"))) {
+    assert.deepEqual(fails(readFileSync(join(examplesDir, f), "utf8")), [], f);
+  }
+});

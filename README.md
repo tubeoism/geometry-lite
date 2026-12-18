@@ -274,6 +274,7 @@ Số trên biểu đồ viết dấu phẩy thập phân. Máy báo lỗi theo d
 | --- | --- |
 | `width 8 cm` | Bề rộng hình khi in (mặc định 8 cm) |
 | `font 12 pt` | Cỡ chữ (mặc định 12 pt) |
+| `scale free` | Hình minh hoạ cố ý không theo tỉ lệ: bỏ qua phần tự kiểm nhãn số đo khớp với hình |
 
 ### Kiểm tra
 
@@ -297,6 +298,24 @@ Số trên biểu đồ viết dấu phẩy thập phân. Máy báo lỗi theo d
 | `check parallelplane A B M N P` | Đường thẳng AB song song (hoặc nằm trong) mặt phẳng (MNP) |
 | `check onplane A P` | A thuộc mặt phẳng P (tên mặt phẳng, hoặc ba điểm) |
 | `check onsphere A s` | A thuộc mặt cầu s |
+
+### Tự kiểm logic hình
+
+Hình trong đề cũng là một lời khẳng định: học sinh đọc ký hiệu và dáng hình như đọc giả thiết. Vì vậy, ngoài các lệnh `check` do người ra đề viết, mỗi lần vẽ thư viện tự kiểm bảy nguyên tắc dưới đây. Lỗi được in thành dòng `KHÔNG ĐẠT ... tự kiểm: ...` kèm cách sửa, và lệnh vẽ trả mã lỗi 1 (hình vẫn được xuất để xem).
+
+| Nguyên tắc | Ví dụ lỗi bị bắt |
+| --- | --- |
+| Các đoạn cùng số gạch phải bằng nhau | `mark equal A B, A C` khi AB ≠ AC |
+| Ký hiệu không được đặt lên một phần đoạn mà điểm chia bị ẩn; khi ẩn, phải đánh dấu đủ mọi phần của đoạn nhìn thấy | AN = 1/4 AC mà chỉ đánh dấu AN và NQ với Q ẩn, người đọc sẽ hiểu AN = NC |
+| Ký hiệu góc vuông chỉ đặt ở góc vuông thật | `mark right B A C` khi góc A bằng 72° |
+| Các góc cùng số cung phải bằng nhau | `mark angle` hai góc khác số đo |
+| Hình không được gợi ý điều đề không cho: góc lệch 90° dưới 4° mà không đánh dấu vuông bị coi là "trông như góc vuông" | Tam giác thường có góc 88,4° |
+| Nhãn độ dài và nhãn góc phải khớp tỉ lệ hình (có đổi km, m, dm, cm, mm; `1.200 m` hiểu là 1200 m) | Hình chữ nhật 16 × 10 mà ghi cạnh ngắn "12 m"; Ta-lét ghi AM = 2, MB = 3, AN = 3 nhưng vẽ AN quá ngắn |
+| Số thập phân viết dấu phẩy | Nhãn "2.5 cm" |
+
+Hình cố ý không theo tỉ lệ thì thêm dòng `scale free`.
+
+Khi trình bày, thư viện cũng giữ các quy ước: nét đen trắng, tên điểm chữ nghiêng, số đo chữ đứng; nhãn độ dài đặt ngoài hình và tránh nét vẽ, tên điểm, gạch bằng nhau, ký hiệu góc vuông và cung góc; nhãn nằm trên vùng gạch sọc hoặc chấm được lót nền trắng; hình ra đúng bề rộng `width`.
 
 ## Hình mẫu
 
