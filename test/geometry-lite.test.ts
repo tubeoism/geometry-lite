@@ -188,3 +188,48 @@ test("giao điểm đường thẳng với mặt phẳng và hình chiếu lên 
   const src = "box A B C D A' B' C' D' size 4 4 4\nX = meetplane A C' plane A' B D\nH = projplane C' A' B D\ncheck coplanar A' B D X\ncheck collinear A X C'\ncheck coplanar A' B D H";
   assert.ok(run(src).checks.every((c) => c.ok));
 });
+
+// ---------- Lớp 6 đến 9 ----------
+
+test("điểm trên đường tròn theo góc, giao hai đường tròn", () => {
+  const P = pt("O = (0, 0)\nc = circle center O radius 2\nP = on c angle 90", "P");
+  near(P.x, 0); near(P.y, 2);
+  const two = "O = (0, 0); Q = (3, 0)\nc = circle center O radius 2\nd = circle center Q radius 2\nA = meet circle c circle d 1\nB = meet circle c circle d 2";
+  const A = pt(two, "A"), B = pt(two, "B");
+  near(A.x, 1.5); near(A.y, Math.sqrt(4 - 2.25));
+  near(B.x, 1.5); near(B.y, -Math.sqrt(4 - 2.25));
+  assert.throws(() => run("O = (0, 0); Q = (9, 0)\nc = circle center O radius 2\nd = circle center Q radius 2\nA = meet circle c circle d"), /không cắt nhau/);
+});
+
+test("đối xứng tâm, đối xứng trục, phép quay", () => {
+  const base = "A = (1, 2); O = (3, 3); B = (0, 0); C = (4, 0)\n";
+  const D = pt(base + "D = reflect A over O", "D");
+  near(D.x, 5); near(D.y, 4);
+  const E = pt(base + "E = reflect A over B C", "E");
+  near(E.x, 1); near(E.y, -2);
+  const R = pt(base + "R = rotate C around B angle 90", "R");
+  near(R.x, 0); near(R.y, 4);
+});
+
+test("tiếp tuyến chung ngoài và trong vuông góc với hai bán kính", () => {
+  for (const kind of ["outer", "inner"]) {
+    for (const side of [1, 2]) {
+      const src = `O = (0, 0); P = (7, 1)\nc = circle center O radius 3\nd = circle center P radius 2\ncommontangent c d ${kind} ${side} T U\ncheck perp O T T U\ncheck perp P U T U\ncheck oncircle T c\ncheck oncircle U d`;
+      assert.ok(run(src).checks.every((x) => x.ok), `${kind} ${side}`);
+    }
+  }
+  assert.throws(() => run("O = (0, 0); P = (3, 0)\nc = circle center O radius 3\nd = circle center P radius 2\ncommontangent c d inner 1 T U"), /cắt nhau/);
+});
+
+test("kiểm tra số đo góc, hai góc bằng nhau, bốn điểm cùng thuộc đường tròn", () => {
+  const ok = run("O = (0, 0)\nc = circle center O radius 3\nA = on c angle 110; B = on c angle 215; C = on c angle 325; D = on c angle 30\ncheck angle B A C 55\ncheck angle B O C 110\ncheck concyclic A B C D\ncheck equalangle B A C B D C").checks;
+  assert.ok(ok.every((x) => x.ok));
+  const bad = run("A = (0, 0); B = (4, 0); C = (1, 3); D = (5, 5)\ncheck angle C A B 60\ncheck concyclic A B C D").checks;
+  assert.ok(bad.every((x) => !x.ok));
+});
+
+test("ghi số đo góc vào trong góc", () => {
+  const { svg } = renderSource('O = (0, 0); A = (5, 0); B = (0, 5)\nseg O A; seg O B\nlabel angle A O B "90°"');
+  const m = /<text x="([\d.-]+)" y="([\d.-]+)"[^>]*>90°<\/text>/.exec(svg);
+  assert.ok(m, "có nhãn 90°");
+});

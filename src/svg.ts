@@ -274,6 +274,18 @@ export function render(scene: Scene): RenderResult {
     }
     placeText(pick.c, t.text, t.italic);
   }
+  // Số đo góc: đặt trên tia phân giác, ngoài cung đánh dấu
+  for (const t of scene.texts.filter((x): x is Extract<TextItem, { k: "angle" }> => x.k === "angle")) {
+    const b = S(t.b), u = norm(sub(S(t.a), b)), w2 = norm(sub(S(t.c), b));
+    let bis = norm(add(u, w2));
+    if (len(bis) < 1e-9) bis = v(-u.y, u.x);
+    const half = Math.acos(Math.max(-1, Math.min(1, dot(u, w2)))) / 2;
+    const { w, h } = textSize(t.text, fontPx, false);
+    const rad = 0.5 * Math.hypot(w, h);
+    // cung đánh dấu có bán kính khoảng 0.95 cỡ chữ; nhãn nằm ngoài cung và lọt giữa hai cạnh góc
+    const d = Math.max(0.95 * fontPx + 0.35 * fontPx + rad, (rad + 1.5) / Math.max(0.15, Math.sin(half)));
+    placeText(add(b, mul(bis, d)), t.text, false);
+  }
   function bestDir(p: Vec, w: number, h: number): Vec {
     const R = 2.2 * fontPx;
     const inc: number[] = [];

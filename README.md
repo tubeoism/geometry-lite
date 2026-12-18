@@ -2,22 +2,24 @@
 
 Thư viện vẽ hình học phẳng và hình không gian phục vụ ra đề Toán. Anh mô tả hình bằng vài dòng chữ, thư viện tính toạ độ và xuất ra hình SVG đúng kích thước in (đơn vị cm), nét đen trắng, chữ Times, sẵn sàng chèn vào đề.
 
-Bản 0.3 có hai nhóm hình:
+Bản 0.4 có ba nhóm hình:
 
 - **Hình lớp 5:** hình chữ nhật, hình vuông, tam giác, hình thang, hình bình hành, hình tròn, nửa hình tròn, quạt tròn, lưới ô vuông, phần tô và phần gạch chéo.
+- **Hình lớp 6 đến 9:** tia, góc và số đo góc, tia phân giác, tam giác cân, đối xứng tâm và đối xứng trục, phép quay, định lý Ta-lét, góc nội tiếp, góc ở tâm, tứ giác nội tiếp, góc tạo bởi tiếp tuyến và dây, hai đường tròn cắt nhau hoặc tiếp xúc, tiếp tuyến chung, hệ thức lượng trong tam giác vuông.
 - **Hình THPT:** trực tâm, trọng tâm, tâm đường tròn ngoại tiếp và nội tiếp, phân giác, tiếp tuyến, vectơ, hệ trục Oxy, elip, hypebol, parabol; hình chóp, lăng trụ, hình hộp, hình nón, hình trụ, mặt cầu, thiết diện. Cạnh khuất của hình không gian tự vẽ nét đứt.
 
 | | | |
 |:-:|:-:|:-:|
 | ![](docs/samples/01-hcn-trung-diem.svg) | ![](docs/samples/03-hinh-thang-vuong.svg) | ![](docs/samples/05-hinh-vuong-quat.svg) |
 | ![](docs/samples/06-hinh-tron-hinh-vuong-noi-tiep.svg) | ![](docs/samples/07-luoi-o-vuong.svg) | ![](docs/samples/10-duong-trung-binh.svg) |
+| ![](docs/samples/29-goc-noi-tiep.svg) | ![](docs/samples/33-tiep-tuyen-chung.svg) | ![](docs/samples/27-doi-xung-tam.svg) |
 | ![](docs/samples/11-tam-giac-duong-thang-euler.svg) | ![](docs/samples/15-elip.svg) | ![](docs/samples/13-tiep-tuyen.svg) |
 | ![](docs/samples/18-chop-tu-giac-deu.svg) | ![](docs/samples/21-hinh-hop-thiet-dien.svg) | ![](docs/samples/22-hinh-non.svg) |
 
 ## Đặc điểm
 
 - **Mô tả bằng văn bản, vẽ theo quan hệ.** Điểm M là trung điểm BC thì luôn nằm giữa BC; đổi kích thước hình chữ nhật, mọi điểm dựng theo nó tự đi theo.
-- **Kiểm tra số liệu.** Lệnh `check` xác nhận ba điểm thẳng hàng, hai đường song song, vuông góc, hai đoạn bằng nhau, điểm nằm trên đường tròn; trong không gian còn kiểm tra bốn điểm đồng phẳng, đường thẳng vuông góc hoặc song song với mặt phẳng. Đề sai số liệu sẽ bị phát hiện trước khi in.
+- **Kiểm tra số liệu.** Lệnh `check` xác nhận ba điểm thẳng hàng, hai đường song song, vuông góc, hai đoạn bằng nhau, số đo góc, hai góc bằng nhau, điểm nằm trên đường tròn, bốn điểm cùng thuộc một đường tròn; trong không gian còn kiểm tra bốn điểm đồng phẳng, đường thẳng vuông góc hoặc song song với mặt phẳng. Đề sai số liệu sẽ bị phát hiện trước khi in.
 - **Báo lỗi theo dòng, bằng tiếng Việt.** Ví dụ: `Dòng 3: không có điểm "Z"`.
 - **Tự đặt nhãn.** Tên điểm và nhãn độ dài được đặt tránh nét vẽ và tránh nhau. Tên như `F1` được viết thành F₁.
 - **Tự vẽ nét khuất.** Hình không gian được chiếu song song theo kiểu sách giáo khoa; cạnh nào bị mặt khác che thì tự chuyển nét đứt.
@@ -116,6 +118,12 @@ Mỗi lệnh một dòng, hoặc nhiều lệnh trên một dòng cách nhau b�
 | `E = through P perp A B meet C D` | Qua P kẻ vuông góc với AB, cắt CD tại E |
 | `E = meet A B circle c [1 \| 2]` | Giao điểm đường thẳng AB với đường tròn c |
 | `O = center A B C D` | Trọng tâm (tâm) của các điểm, ví dụ tâm hình vuông |
+| `P = on c angle d` | Điểm trên đường tròn c ở góc d độ (0° là hướng sang phải, chiều dương ngược kim đồng hồ) |
+| `A = meet circle c circle d [1 \| 2]` | Giao điểm hai đường tròn; 1 ở bên trái, 2 ở bên phải khi nhìn từ tâm c sang tâm d |
+| `D = reflect A over O` | Điểm đối xứng với A qua điểm O |
+| `D = reflect A over B C` | Điểm đối xứng với A qua đường thẳng BC |
+| `D = rotate A around O angle d` | Quay A quanh O một góc d độ (dương là ngược chiều kim đồng hồ) |
+| `commontangent c d outer \| inner [1 \| 2] T U` | Tiếp tuyến chung ngoài hoặc trong của hai đường tròn; T thuộc c, U thuộc d |
 
 ### Nét vẽ, tô màu
 
@@ -174,6 +182,7 @@ Các lệnh `midpoint`, `on`, `foot`, `intersect`, `center`, `seg`, `path`, `pol
 | --- | --- |
 | `label A B "12 cm"` | Ghi độ dài bên cạnh đoạn AB, tự chọn phía ngoài hình |
 | `label A "text"` | Ghi chữ cạnh điểm A |
+| `label angle A B C "60°"` | Ghi số đo hoặc tên góc vào trong góc ABC |
 | `mark right A B C` | Ký hiệu góc vuông tại B |
 | `mark right B` | Ký hiệu góc vuông tại đỉnh B của đa giác đã vẽ |
 | `mark equal A B, C D [n]` | Gạch bằng nhau (n = 1 đến 4 gạch) |
@@ -196,6 +205,9 @@ Các lệnh `midpoint`, `on`, `foot`, `intersect`, `center`, `seg`, `path`, `pol
 | `check parallel A B C D` | AB song song CD |
 | `check perp A B C D` | AB vuông góc CD |
 | `check equal A B C D` | AB = CD |
+| `check angle A B C d` | Góc ABC bằng d độ |
+| `check equalangle A B C D E F` | Góc ABC bằng góc DEF |
+| `check concyclic A B C D` | Bốn điểm cùng nằm trên một đường tròn |
 | `check oncircle A c` | A nằm trên đường tròn c |
 | `check coplanar A B C D` | Bốn điểm đồng phẳng |
 | `check perpplane A B M N P` | Đường thẳng AB vuông góc với mặt phẳng (MNP) |
@@ -203,7 +215,7 @@ Các lệnh `midpoint`, `on`, `foot`, `intersect`, `center`, `seg`, `path`, `pol
 
 ## Hình mẫu
 
-Thư mục [examples](examples) có 10 bài lớp 5 và 14 bài THPT, hình đã vẽ nằm ở [docs/samples](docs/samples):
+Thư mục [examples](examples) có 10 bài lớp 5, 14 bài THPT và 10 bài lớp 6 đến 9, hình đã vẽ nằm ở [docs/samples](docs/samples):
 
 | File | Nội dung |
 | --- | --- |
@@ -231,6 +243,16 @@ Thư mục [examples](examples) có 10 bài lớp 5 và 14 bài THPT, hình đã
 | `22-hinh-non` | Hình nón |
 | `23-hinh-tru` | Hình trụ |
 | `24-mat-cau` | Mặt cầu |
+| `25-tia-phan-giac` | Lớp 6: tia phân giác của góc |
+| `26-tam-giac-can` | Lớp 7: tam giác cân, hai tam giác bằng nhau |
+| `27-doi-xung-tam` | Lớp 8: điểm đối xứng qua trung điểm, hình bình hành |
+| `28-ta-let` | Lớp 8: định lý Ta-lét |
+| `29-goc-noi-tiep` | Lớp 9: góc nội tiếp và góc ở tâm |
+| `30-tu-giac-noi-tiep` | Lớp 9: tứ giác nội tiếp |
+| `31-tiep-tuyen-va-day` | Lớp 9: góc tạo bởi tiếp tuyến và dây cung |
+| `32-hai-duong-tron-cat-nhau` | Lớp 9: hai đường tròn cắt nhau, đường nối tâm |
+| `33-tiep-tuyen-chung` | Lớp 9: hai đường tròn tiếp xúc ngoài, tiếp tuyến chung |
+| `34-he-thuc-luong` | Lớp 9: hệ thức lượng trong tam giác vuông |
 
 ## Kiểm thử
 
@@ -250,7 +272,6 @@ Chữ trong hình dùng Times New Roman. Máy không có phông này thì dùng 
 
 ## Lộ trình
 
-- Hình lớp 6 đến lớp 9: góc nội tiếp, góc tạo bởi tiếp tuyến và dây
 - Hệ toạ độ Oxyz: trục không gian, mặt phẳng và mặt cầu theo phương trình
 - Trang soạn thảo xem trước trực tiếp trên trình duyệt
 

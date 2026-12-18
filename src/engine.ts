@@ -3,8 +3,7 @@
 
 import {
   type Vec, v, add, sub, mul, dist, lerp, norm, angleOf, fromAngle, ccwSpan,
-  foot, intersectLines, intersectLineCircle, sampleArc, centroid, cross, dot, len, perpL, EPS,
-} from "./geom.ts";
+  foot, intersectLines, intersectLineCircle, sampleArc, centroid, cross, dot, len, perpL, EPS, intersectCircles, rotateAround, commonTangent } from "./geom.ts";
 import { type Plan, type Statement, type Token, GeoError, parse } from "./parser.ts";
 import {
   type Vec3, type Projection, type Convex, type Sphere, type Plane,
@@ -37,7 +36,8 @@ export type Mark =
 export type TextItem =
   | { k: "seg"; a: Vec; b: Vec; text: string; poly?: Vec[] }
   | { k: "pt"; p: Vec; text: string }
-  | { k: "fixed"; p: Vec; text: string; dir: string; italic: boolean };
+  | { k: "fixed"; p: Vec; text: string; dir: string; italic: boolean }
+  | { k: "angle"; a: Vec; b: Vec; c: Vec; text: string };
 
 export type PointInfo = { name: string; p: Vec; line: number; label: boolean; dot: boolean; dir?: string };
 
@@ -412,6 +412,12 @@ export function evaluate(plan: Plan): Scene {
         break;
       }
       case "on": {
+        // P = on c angle d: điểm trên đường tròn c ở góc d độ (tính từ hướng sang phải, ngược chiều kim đồng hồ)
+        if (a.peekId() && circles.has(a.peekId()!) && a.toks[a.i + 1]?.t === "id" && (a.toks[a.i + 1] as { v: string }).v.toLowerCase() === "angle") {
+          const n = needName(); const c = getCircle(a); a.expectKw("angle"); const d = a.num("góc (độ)"); a.done();
+          defPoint(a, n, add(c.c, fromAngle((d * Math.PI) / 180, c.r)));
+          break;
+        }
         const n = needName(); const [n1] = pid(a); const [n2] = pid(a); const t = a.num("tỉ số (từ điểm đầu)"); a.done();
         defAuto(a, n, [n1, n2], lerp3(as3(n1), as3(n2), t));
         break;
@@ -445,6 +451,17 @@ export function evaluate(plan: Plan): Scene {
       case "meet": {
         // X = meet A B circle c [1|2]: giao đường thẳng AB với đường tròn
         const n = needName();
+        if (a.kw("circle")) {
+          // X = meet circle c circle d [1|2]: giao hai đường tròn; 1 bên trái hướng tâm c → tâm d, 2 bên phải
+          const c1 = getCircle(a); a.expectKw("circle"); const c2 = getCircle(a);
+          const idx = a.optNum() ?? 1;
+          a.done();
+          if (idx !== 1 && idx !== 2) a.err("chỉ số giao điểm phải là 1 hoặc 2");
+          const sol = intersectCircles(c1.c, c1.r, c2.c, c2.r);
+          if (sol.length === 0) a.err("hai đường tròn không cắt nhau");
+          defPoint(a, n, sol[Math.min(idx - 1, sol.length - 1)]);
+          break;
+        }
         const [, p1] = pid(a); const [, p2] = pid(a);
         a.expectKw("circle");
         const c = getCircle(a);
@@ -454,6 +471,48 @@ export function evaluate(plan: Plan): Scene {
         if (sol.length === 0) a.err("đường thẳng không cắt đường tròn");
         if (idx !== 1 && idx !== 2) a.err("chỉ số giao điểm phải là 1 hoặc 2");
         defPoint(a, n, sol[Math.min(idx - 1, sol.length - 1)]);
+        break;
+      }
+      case "reflect": {
+        // P = reflect A over O (đối xứng tâm) | P = reflect A over B C (đối xứng trục)
+        const n = needName();
+        const [na] = pid(a); a.expectKw("over");
+        const [nb] = pid(a);
+        if (a.more()) {
+          const [nc] = pid(a); a.done();
+          if (is3([na, nb, nc])) a.err('"reflect ... over B C" chỉ dùng cho hình phẳng');
+          const A = getP(a, na), H = wrap(a, () => foot(A, getP(a, nb), getP(a, nc)));
+          defPoint(a, n, sub(mul(H, 2), A));
+        } else {
+          a.done();
+          defAuto(a, n, [na, nb], sub3(mul3(as3(nb), 2), as3(na)));
+        }
+        break;
+      }
+      case "rotate": {
+        // P = rotate A around O angle d (độ, dương là ngược chiều kim đồng hồ)
+        const n = needName();
+        const [na, A] = pid(a); a.expectKw("around"); const [no, O] = pid(a);
+        a.expectKw("angle"); const d = a.num("góc quay (độ)"); a.done();
+        if (is3([na, no])) a.err('"rotate" chỉ dùng cho hình phẳng');
+        defPoint(a, n, rotateAround(A, O, (d * Math.PI) / 180));
+        break;
+      }
+      case "commontangent": {
+        // commontangent c d outer|inner [1|2] T U: tiếp tuyến chung, T trên c, U trên d
+        noName();
+        const c1 = getCircle(a), c2 = getCircle(a);
+        const kind = a.id('loại tiếp tuyến ("outer" hoặc "inner")').toLowerCase();
+        if (kind !== "outer" && kind !== "inner") a.err('loại tiếp tuyến là "outer" (chung ngoài) hoặc "inner" (chung trong)');
+        const side = a.optNum() ?? 1;
+        if (side !== 1 && side !== 2) a.err("phía tiếp tuyến phải là 1 hoặc 2");
+        const tn = a.id("tên tiếp điểm trên đường tròn thứ nhất"), un = a.id("tên tiếp điểm trên đường tròn thứ hai");
+        const style = lineStyle(a);
+        a.done();
+        const [T, U] = wrap(a, () => commonTangent(c1.c, c1.r, c2.c, c2.r, kind === "inner", side as 1 | 2));
+        defPoint(a, tn, T);
+        defPoint(a, un, U);
+        if (dist(T, U) > EPS) scene.prims.push({ k: "poly", pts: [T, U], closed: false, style });
         break;
       }
       case "center": case "centroid": {
@@ -512,6 +571,14 @@ export function evaluate(plan: Plan): Scene {
       // ---------- nhãn, ký hiệu ----------
       case "label": {
         noName();
+        if (a.peekId()?.toLowerCase() === "angle" && !pts.has(a.peekId()!)) {
+          // label angle A B C "60°": ghi số đo trong góc ABC
+          a.i++;
+          const [, p1] = pid(a); const [, p2] = pid(a); const [, p3] = pid(a);
+          const text = a.str("nội dung nhãn"); a.done();
+          scene.texts.push({ k: "angle", a: p1, b: p2, c: p3, text });
+          break;
+        }
         const [, p] = pid(a);
         if (a.peek()?.t === "str") {
           const text = a.str("nội dung nhãn"); a.done();
@@ -1036,7 +1103,7 @@ function runCheck(
   getCircle: (a: Args) => Circle,
   as3: (n: string) => Vec3,
 ): CheckResult {
-  const kind = a.id("loại kiểm tra (collinear, parallel, perp, equal, oncircle, coplanar, perpplane, parallelplane)").toLowerCase();
+  const kind = a.id("loại kiểm tra (collinear, parallel, perp, equal, angle, equalangle, concyclic, oncircle, coplanar, perpplane, parallelplane)").toLowerCase();
   const P = (): Vec3 => as3(pid(a)[0]);
   const tol = 1e-6;
   let ok = false;
@@ -1071,6 +1138,23 @@ function runCheck(
     if (len3(nrm) < 1e-12) a.err("ba điểm thẳng hàng, không xác định mặt phẳng");
     const nn = norm3(nrm);
     const val = kind === "perpplane" ? len3(cross3(d, nn)) : Math.abs(dot3(d, nn));
+    ok = val < tol; detail = `độ lệch ${val.toExponential(2)}`;
+  } else if (kind === "angle") {
+    // check angle A B C d: góc ABC bằng d độ
+    const p = P(), q = P(), r = P(); const deg = a.num("số đo góc (độ)"); a.done();
+    const u = unit(q, p), w = unit(q, r);
+    const val = (Math.acos(Math.max(-1, Math.min(1, dot3(u, w)))) * 180) / Math.PI;
+    ok = Math.abs(val - deg) < 1e-6 * Math.max(1, deg); detail = `${fmt(val)}°`;
+  } else if (kind === "equalangle") {
+    const ang = (): number => { const p = P(), q = P(), r = P(); return Math.acos(Math.max(-1, Math.min(1, dot3(unit(q, p), unit(q, r))))); };
+    const g1 = ang(), g2 = ang(); a.done();
+    ok = Math.abs(g1 - g2) < 1e-8; detail = `${fmt((g1 * 180) / Math.PI)}° và ${fmt((g2 * 180) / Math.PI)}°`;
+  } else if (kind === "concyclic") {
+    // bốn điểm cùng nằm trên một đường tròn (trong mặt phẳng)
+    const p = P(), q = P(), r = P(), w = P(); a.done();
+    const O = circumcenter3(p, q, r);
+    const R = dist3(O, p);
+    const val = Math.abs(dist3(O, w) - R) / Math.max(1, R);
     ok = val < tol; detail = `độ lệch ${val.toExponential(2)}`;
   } else if (kind === "oncircle") {
     const [, p] = pid(a); const c = getCircle(a); a.done();

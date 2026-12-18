@@ -82,3 +82,38 @@ export function signedArea(pts: Vec[]): number {
   for (let i = 0; i < pts.length; i++) s += cross(pts[i], pts[(i + 1) % pts.length]);
   return s / 2;
 }
+
+/** Giao hai đường tròn. Điểm thứ nhất nằm bên trái hướng c1 → c2, điểm thứ hai bên phải. */
+export function intersectCircles(c1: Vec, r1: number, c2: Vec, r2: number): Vec[] {
+  const d = dist(c1, c2);
+  if (d < EPS) return [];
+  if (d > r1 + r2 + EPS * Math.max(1, d) || d < Math.abs(r1 - r2) - EPS * Math.max(1, d)) return [];
+  const e = mul(sub(c2, c1), 1 / d);
+  const x = (d * d + r1 * r1 - r2 * r2) / (2 * d);
+  const h = Math.sqrt(Math.max(0, r1 * r1 - x * x));
+  const m = add(c1, mul(e, x));
+  return h < EPS ? [m] : [add(m, mul(perpL(e), h)), sub(m, mul(perpL(e), h))];
+}
+
+/** Xoay p quanh o một góc t (radian, ngược chiều kim đồng hồ). */
+export function rotateAround(p: Vec, o: Vec, t: number): Vec {
+  const q = sub(p, o), c = Math.cos(t), s = Math.sin(t);
+  return add(o, v(q.x * c - q.y * s, q.x * s + q.y * c));
+}
+
+/**
+ * Tiếp tuyến chung của hai đường tròn. Trả về hai tiếp điểm [T trên đường tròn 1, U trên đường tròn 2].
+ * side = 1: phía bên trái hướng c1 → c2, side = 2: bên phải.
+ */
+export function commonTangent(c1: Vec, r1: number, c2: Vec, r2: number, inner: boolean, side: 1 | 2): [Vec, Vec] {
+  const d = dist(c1, c2);
+  if (d < EPS) throw new Error("hai đường tròn đồng tâm, không có tiếp tuyến chung");
+  const k = (inner ? r1 + r2 : r1 - r2) / d;
+  if (Math.abs(k) > 1 + 1e-9) {
+    throw new Error(inner ? "hai đường tròn cắt nhau hoặc lồng nhau, không có tiếp tuyến chung trong" : "đường tròn này nằm trong đường tròn kia, không có tiếp tuyến chung ngoài");
+  }
+  const phi = Math.acos(Math.max(-1, Math.min(1, k)));
+  const e = norm(sub(c2, c1));
+  const n = rotateAround(e, v(0, 0), side === 1 ? phi : -phi);
+  return [add(c1, mul(n, r1)), inner ? sub(c2, mul(n, r2)) : add(c2, mul(n, r2))];
+}
