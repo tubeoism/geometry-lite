@@ -1,52 +1,56 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="8.46cm" height="4.73cm" viewBox="-46.72 -20.48 319.64 178.82">
+<svg xmlns="http://www.w3.org/2000/svg" width="8cm" height="4.47cm" viewBox="-46.72 -20.48 302.36 169.01">
 <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M-1,1L1,-1M0,6L6,0M5,7L7,5" stroke="#000" stroke-width="0.7"/></pattern></defs>
-<path d="M5.12,135.27L25.62,135.27L25.62,36.89L5.12,36.89Z" fill="#d9d9d9" fill-rule="evenodd" stroke="none"/>
-<path d="M25.62,135.27L46.11,135.27L46.11,56.57L25.62,56.57Z" fill="url(#hatch)" fill-rule="evenodd" stroke="none"/>
-<path d="M56.36,135.27L76.86,135.27L76.86,46.73L56.36,46.73Z" fill="#d9d9d9" fill-rule="evenodd" stroke="none"/>
-<path d="M76.86,135.27L97.35,135.27L97.35,31.97L76.86,31.97Z" fill="url(#hatch)" fill-rule="evenodd" stroke="none"/>
-<path d="M107.6,135.27L128.1,135.27L128.1,27.05L107.6,27.05Z" fill="#d9d9d9" fill-rule="evenodd" stroke="none"/>
-<path d="M128.1,135.27L148.59,135.27L148.59,61.49L128.1,61.49Z" fill="url(#hatch)" fill-rule="evenodd" stroke="none"/>
-<path d="M158.84,135.27L179.34,135.27L179.34,51.65L158.84,51.65Z" fill="#d9d9d9" fill-rule="evenodd" stroke="none"/>
-<path d="M179.34,135.27L199.83,135.27L199.83,41.81L179.34,41.81Z" fill="url(#hatch)" fill-rule="evenodd" stroke="none"/>
-<path d="M225.45,21.52L238.36,21.52L238.36,12.3L225.45,12.3Z" fill="#d9d9d9" fill-rule="evenodd" stroke="none"/>
-<path d="M225.45,36.89L238.36,36.89L238.36,27.67L225.45,27.67Z" fill="url(#hatch)" fill-rule="evenodd" stroke="none"/>
-<path d="M0,135.27L209.57,135.27" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M217.25,135.27L207.65,138.79L207.65,131.75Z" fill="#000" stroke="none"/>
-<path d="M0,135.27L0,7.68" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M0,0L3.52,9.6L-3.52,9.6Z" fill="#000" stroke="none"/>
-<path d="M5.12,135.27L25.62,135.27L25.62,36.89L5.12,36.89Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M25.62,135.27L46.11,135.27L46.11,56.57L25.62,56.57Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M56.36,135.27L76.86,135.27L76.86,46.73L56.36,46.73Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M76.86,135.27L97.35,135.27L97.35,31.97L76.86,31.97Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M107.6,135.27L128.1,135.27L128.1,27.05L107.6,27.05Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M128.1,135.27L148.59,135.27L148.59,61.49L128.1,61.49Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M158.84,135.27L179.34,135.27L179.34,51.65L158.84,51.65Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M179.34,135.27L199.83,135.27L199.83,41.81L179.34,41.81Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M225.45,21.52L238.36,21.52L238.36,12.3L225.45,12.3Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M225.45,36.89L238.36,36.89L238.36,27.67L225.45,27.67Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M-2.05,110.68L2.05,110.68" stroke="#000" stroke-width="1" fill="none"/>
-<path d="M-2.05,86.08L2.05,86.08" stroke="#000" stroke-width="1" fill="none"/>
-<path d="M-2.05,61.49L2.05,61.49" stroke="#000" stroke-width="1" fill="none"/>
-<path d="M-2.05,36.89L2.05,36.89" stroke="#000" stroke-width="1" fill="none"/>
-<path d="M-2.05,12.3L2.05,12.3" stroke="#000" stroke-width="1" fill="none"/>
-<text x="-8" y="140.71" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">0</text>
-<text x="-8" y="116.12" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">5</text>
-<text x="-12" y="91.52" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">10</text>
-<text x="-12" y="66.93" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">15</text>
-<text x="-12" y="42.33" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">20</text>
-<text x="-12" y="17.74" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">25</text>
+<path d="M4.75,125.46L23.76,125.46L23.76,34.22L4.75,34.22Z" fill="#d9d9d9" fill-rule="evenodd" stroke="none"/>
+<path d="M23.76,125.46L42.77,125.46L42.77,52.47L23.76,52.47Z" fill="url(#hatch)" fill-rule="evenodd" stroke="none"/>
+<path d="M52.28,125.46L71.29,125.46L71.29,43.34L52.28,43.34Z" fill="#d9d9d9" fill-rule="evenodd" stroke="none"/>
+<path d="M71.29,125.46L90.3,125.46L90.3,29.66L71.29,29.66Z" fill="url(#hatch)" fill-rule="evenodd" stroke="none"/>
+<path d="M99.8,125.46L118.81,125.46L118.81,25.09L99.8,25.09Z" fill="#d9d9d9" fill-rule="evenodd" stroke="none"/>
+<path d="M118.81,125.46L137.82,125.46L137.82,57.03L118.81,57.03Z" fill="url(#hatch)" fill-rule="evenodd" stroke="none"/>
+<path d="M147.32,125.46L166.33,125.46L166.33,47.9L147.32,47.9Z" fill="#d9d9d9" fill-rule="evenodd" stroke="none"/>
+<path d="M166.33,125.46L185.34,125.46L185.34,38.78L166.33,38.78Z" fill="url(#hatch)" fill-rule="evenodd" stroke="none"/>
+<path d="M209.11,19.96L221.08,19.96L221.08,11.41L209.11,11.41Z" fill="#d9d9d9" fill-rule="evenodd" stroke="none"/>
+<path d="M209.11,34.22L221.08,34.22L221.08,25.66L209.11,25.66Z" fill="url(#hatch)" fill-rule="evenodd" stroke="none"/>
+<rect x="22.39" y="33.75" width="21.76" height="16.96" fill="#fff" stroke="none"/>
+<rect x="50.9" y="24.62" width="21.76" height="16.96" fill="#fff" stroke="none"/>
+<rect x="117.44" y="38.31" width="21.76" height="16.96" fill="#fff" stroke="none"/>
+<rect x="145.95" y="29.18" width="21.76" height="16.96" fill="#fff" stroke="none"/>
+<path d="M0,125.46L193.82,125.46" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M201.5,125.46L191.9,128.98L191.9,121.94Z" fill="#000" stroke="none"/>
+<path d="M0,125.46L0,7.68" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M0,0L3.52,9.6L-3.52,9.6Z" fill="#000" stroke="none"/>
+<path d="M4.75,125.46L23.76,125.46L23.76,34.22L4.75,34.22Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M23.76,125.46L42.77,125.46L42.77,52.47L23.76,52.47Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M52.28,125.46L71.29,125.46L71.29,43.34L52.28,43.34Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M71.29,125.46L90.3,125.46L90.3,29.66L71.29,29.66Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M99.8,125.46L118.81,125.46L118.81,25.09L99.8,25.09Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M118.81,125.46L137.82,125.46L137.82,57.03L118.81,57.03Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M147.32,125.46L166.33,125.46L166.33,47.9L147.32,47.9Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M166.33,125.46L185.34,125.46L185.34,38.78L166.33,38.78Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M209.11,19.96L221.08,19.96L221.08,11.41L209.11,11.41Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M209.11,34.22L221.08,34.22L221.08,25.66L209.11,25.66Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-1.9,102.65L1.9,102.65" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M-1.9,79.84L1.9,79.84" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M-1.9,57.03L1.9,57.03" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M-1.9,34.22L1.9,34.22" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M-1.9,11.41L1.9,11.41" stroke="#000" stroke-width="1" fill="none"/>
+<text x="-8" y="130.9" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">0</text>
+<text x="-8" y="108.09" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">5</text>
+<text x="-12" y="85.28" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">10</text>
+<text x="-12" y="62.47" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">15</text>
+<text x="-12" y="39.66" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">20</text>
+<text x="-12" y="16.85" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">25</text>
 <text x="0" y="-4.8" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">Số học sinh</text>
-<text x="230.08" y="153.54" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">Lớp</text>
-<text x="15.37" y="32.09" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">20</text>
-<text x="35.87" y="51.77" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">16</text>
-<text x="25.62" y="150.95" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">6A</text>
-<text x="66.61" y="41.93" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">18</text>
-<text x="87.11" y="27.17" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">21</text>
-<text x="76.86" y="150.95" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">6B</text>
-<text x="117.85" y="22.25" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">22</text>
-<text x="138.34" y="56.69" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">15</text>
-<text x="128.1" y="150.95" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">6C</text>
-<text x="169.09" y="46.85" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">17</text>
-<text x="189.58" y="37.01" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">19</text>
-<text x="179.34" y="150.95" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">6D</text>
-<text x="255.64" y="22.35" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">Nam</text>
-<text x="252.12" y="37.72" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">Nữ</text>
+<text x="214.33" y="143.73" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">Lớp</text>
+<text x="14.26" y="29.42" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">20</text>
+<text x="33.27" y="47.67" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">16</text>
+<text x="23.76" y="141.14" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">6A</text>
+<text x="61.78" y="38.54" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">18</text>
+<text x="80.79" y="24.86" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">21</text>
+<text x="71.29" y="141.14" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">6B</text>
+<text x="109.31" y="20.29" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">22</text>
+<text x="128.32" y="52.23" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">15</text>
+<text x="118.81" y="141.14" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">6C</text>
+<text x="156.83" y="43.1" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">17</text>
+<text x="175.84" y="33.98" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">19</text>
+<text x="166.33" y="141.14" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">6D</text>
+<text x="238.36" y="21.12" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">Nam</text>
+<text x="234.84" y="35.38" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">Nữ</text>
 </svg>

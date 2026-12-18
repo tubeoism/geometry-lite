@@ -2,12 +2,13 @@
 
 Thư viện vẽ hình học phẳng và hình không gian phục vụ ra đề Toán. Anh mô tả hình bằng vài dòng chữ, thư viện tính toạ độ và xuất ra hình SVG đúng kích thước in (đơn vị cm), nét đen trắng, chữ Times, sẵn sàng chèn vào đề.
 
-Bản 0.7 vẽ ba nhóm hình và biểu đồ thống kê:
+Bản 0.8 vẽ ba nhóm hình, biểu đồ thống kê và sơ đồ giải toán Tiểu học:
 
 - **Hình lớp 5:** hình chữ nhật, hình vuông, tam giác, hình thang, hình bình hành, hình tròn, nửa hình tròn, quạt tròn, lưới ô vuông, phần tô và phần gạch chéo.
 - **Hình lớp 6 đến 9:** tia, góc và số đo góc, tia phân giác, tam giác cân, đối xứng tâm và đối xứng trục, phép quay, định lý Ta-lét, góc nội tiếp, góc ở tâm, tứ giác nội tiếp, góc tạo bởi tiếp tuyến và dây, hai đường tròn cắt nhau hoặc tiếp xúc, tiếp tuyến chung, hệ thức lượng trong tam giác vuông; đường trung trực, đa giác đều, phép vị tự, tịnh tiến và biến hình cả tam giác, đường tròn bàng tiếp.
 - **Hình THPT:** trực tâm, trọng tâm, tâm đường tròn ngoại tiếp và nội tiếp, phân giác, tiếp tuyến, vectơ, hệ trục Oxy, elip, hypebol, parabol; hình chóp, lăng trụ, hình hộp, hình nón, hình trụ, mặt cầu, thiết diện; hệ toạ độ Oxyz với mặt phẳng và mặt cầu cho bằng phương trình. Cạnh khuất của hình không gian tự vẽ nét đứt.
 - **Biểu đồ thống kê:** biểu đồ cột, cột kép, đoạn thẳng, hình quạt tròn, tần số ghép nhóm và đa giác tần số, tô đen trắng.
+- **Sơ đồ Tiểu học:** sơ đồ đoạn thẳng cho dạng tổng - tỉ, hiệu - tỉ, tổng - hiệu (phần thêm, phần bớt, ngoặc tổng, phần hơn) và sơ đồ chuyển động đều (mốc, xe đi cùng chiều hoặc ngược chiều, quãng đường giữa hai mốc), nét đen trắng.
 
 | | | |
 |:-:|:-:|:-:|
@@ -28,8 +29,8 @@ Bản 0.7 vẽ ba nhóm hình và biểu đồ thống kê:
 - **Tự đặt nhãn.** Tên điểm và nhãn độ dài được đặt tránh nét vẽ và tránh nhau. Tên như `F1` được viết thành F₁.
 - **Tự ghi số đo.** Lệnh `measure` tính độ dài, số đo góc, diện tích, chu vi và ghi vào hình theo cách viết Việt Nam (dấu phẩy thập phân), tiện cho hình ở phần đáp án.
 - **Tự vẽ nét khuất.** Hình không gian được chiếu song song theo kiểu sách giáo khoa; cạnh nào bị mặt khác che thì tự chuyển nét đứt.
-- **Xuất SVG và PNG 300 dpi.** PNG ghi sẵn độ phân giải nên Word chèn vào đúng kích thước cm.
-- **Gọn nhẹ.** Chỉ cần Node.js 22.18 trở lên; mã TypeScript chạy trực tiếp, không cần biên dịch. Gói ngoài duy nhất là `@resvg/resvg-js`, chỉ dùng khi xuất PNG.
+- **Xuất SVG và PNG 300 dpi.** PNG ghi sẵn độ phân giải nên Word chèn vào đúng kích thước cm. Có gói `@resvg/resvg-js` thì dùng gói này; chưa cài thì tự dùng LibreOffice có sẵn trên máy.
+- **Gọn nhẹ.** Chỉ cần Node.js 22.18 trở lên; mã TypeScript chạy trực tiếp, không cần biên dịch. Gói ngoài duy nhất là `@resvg/resvg-js`, chỉ dùng khi xuất PNG và có thể thay bằng LibreOffice.
 - **Cùng đầu vào cho cùng đầu ra**, nên lưu được file `.geo` cùng đề và vẽ lại bất cứ lúc nào.
 
 ## Cài đặt
@@ -229,6 +230,7 @@ Mỗi file vẽ một biểu đồ, nét đen trắng như sách giáo khoa. Dò
 | `chart bar [values] [guides] [size w h]` | Biểu đồ cột; nhiều dãy `series` thành biểu đồ cột kép, có chú giải |
 | `chart line [values] [guides]` | Biểu đồ đoạn thẳng; `guides` kẻ đường gióng xuống trục hoành |
 | `chart pie [percent \| values] [size r]` | Biểu đồ hình quạt tròn, bắt đầu từ phía trên, theo chiều kim đồng hồ; mặc định ghi phần trăm |
+| `chart ... bw` | Bản in đen trắng: chỉ dùng trắng, gạch sọc, chấm, sọc đứng/ngang, không tô xám đặc (hình quạt tối đa 6 phần) |
 | `chart histogram [values] [polygon] [guides]` | Biểu đồ tần số ghép nhóm; `polygon` vẽ thêm đa giác tần số |
 | `categories "6A" "6B" ...` | Tên các cột, các điểm hoặc các phần của hình quạt |
 | `classes 150 155 160 ...` | Đầu mút các nhóm (biểu đồ ghép nhóm); nhóm đầu không bắt đầu từ 0 thì trục hoành có dấu ngắt |
@@ -249,6 +251,44 @@ yaxis max 25 step 5
 ```
 
 Số trên biểu đồ viết dấu phẩy thập phân. Máy báo lỗi theo dòng khi số liệu thiếu, thừa hoặc âm, hay khi `max` nhỏ hơn số liệu lớn nhất.
+
+### Sơ đồ Tiểu học
+
+Mỗi file vẽ một sơ đồ (hoặc một biểu đồ). Nét đen trắng; phần thêm được gạch sọc, phần bớt vẽ nét đứt.
+
+**Sơ đồ đoạn thẳng**
+
+| Lệnh | Ý nghĩa |
+| --- | --- |
+| `tape [height h] [gap g]` | Mở sơ đồ đoạn thẳng; `height` là bề cao mỗi hàng, `gap` là khoảng cách giữa hai hàng, tính bằng cm khi in (mặc định 0,5 và 0,42) |
+| `row "Số bé:" 3 [extra x ["nhãn"]] [less x ["nhãn"]] [right "chữ"] [kiểu tô]` | Một hàng gồm 3 phần bằng nhau; `extra` vẽ thêm đoạn dài x phần (gạch sọc), `less` bớt đi x phần (khung nét đứt); `right` ghi chữ ở cuối hàng, ví dụ `"? kg"` |
+| `total "240"` | Ngoặc tổng bên phải, bao mọi hàng |
+| `diff "12 học sinh"` | Mũi tên phần hơn giữa đầu hàng ngắn nhất và hàng dài nhất, có đường gióng nét đứt |
+
+```text
+tape
+row "Số bé:" 3
+row "Số lớn:" 5 extra 0.6 "6"
+total "240"
+```
+
+**Sơ đồ chuyển động**
+
+| Lệnh | Ý nghĩa |
+| --- | --- |
+| `motion [length L]` | Mở sơ đồ chuyển động |
+| `stop A 0` | Mốc A ở vị trí 0 (đầu quãng đường) đến 1 (cuối); mốc ở hai đầu ghi tên sang hai bên, mốc giữa ghi tên bên dưới |
+| `mover "Xe máy" from 0 right ["40 km/giờ"]` | Mũi tên xe xuất phát tại vị trí 0, đi sang phải (`left` là sang trái); mỗi xe một tầng phía trên quãng đường; xuất phát giữa hai mốc thì có đường gióng |
+| `distance A B "120 km"` | Mũi tên kích thước quãng đường AB phía dưới, mỗi đoạn một tầng |
+
+```text
+motion
+stop A 0
+stop B 1
+mover "Xe máy" from 0 right "40 km/giờ"
+mover "Ô tô" from 1 left "60 km/giờ"
+distance A B "120 km"
+```
 
 ### Nhãn và ký hiệu
 
@@ -274,6 +314,7 @@ Số trên biểu đồ viết dấu phẩy thập phân. Máy báo lỗi theo d
 | --- | --- |
 | `width 8 cm` | Bề rộng hình khi in (mặc định 8 cm) |
 | `font 12 pt` | Cỡ chữ (mặc định 12 pt) |
+| `scale free` | Hình minh hoạ cố ý không theo tỉ lệ: bỏ qua phần tự kiểm nhãn số đo khớp với hình |
 
 ### Kiểm tra
 
@@ -297,6 +338,24 @@ Số trên biểu đồ viết dấu phẩy thập phân. Máy báo lỗi theo d
 | `check parallelplane A B M N P` | Đường thẳng AB song song (hoặc nằm trong) mặt phẳng (MNP) |
 | `check onplane A P` | A thuộc mặt phẳng P (tên mặt phẳng, hoặc ba điểm) |
 | `check onsphere A s` | A thuộc mặt cầu s |
+
+### Tự kiểm logic hình
+
+Hình trong đề cũng là một lời khẳng định: học sinh đọc ký hiệu và dáng hình như đọc giả thiết. Vì vậy, ngoài các lệnh `check` do người ra đề viết, mỗi lần vẽ thư viện tự kiểm bảy nguyên tắc dưới đây. Lỗi được in thành dòng `KHÔNG ĐẠT ... tự kiểm: ...` kèm cách sửa, và lệnh vẽ trả mã lỗi 1 (hình vẫn được xuất để xem).
+
+| Nguyên tắc | Ví dụ lỗi bị bắt |
+| --- | --- |
+| Các đoạn cùng số gạch phải bằng nhau | `mark equal A B, A C` khi AB ≠ AC |
+| Ký hiệu không được đặt lên một phần đoạn mà điểm chia bị ẩn; khi ẩn, phải đánh dấu đủ mọi phần của đoạn nhìn thấy | AN = 1/4 AC mà chỉ đánh dấu AN và NQ với Q ẩn, người đọc sẽ hiểu AN = NC |
+| Ký hiệu góc vuông chỉ đặt ở góc vuông thật | `mark right B A C` khi góc A bằng 72° |
+| Các góc cùng số cung phải bằng nhau | `mark angle` hai góc khác số đo |
+| Hình không được gợi ý điều đề không cho: góc lệch 90° dưới 4° mà không đánh dấu vuông bị coi là "trông như góc vuông" | Tam giác thường có góc 88,4° |
+| Nhãn độ dài và nhãn góc phải khớp tỉ lệ hình (có đổi km, m, dm, cm, mm; `1.200 m` hiểu là 1200 m) | Hình chữ nhật 16 × 10 mà ghi cạnh ngắn "12 m"; Ta-lét ghi AM = 2, MB = 3, AN = 3 nhưng vẽ AN quá ngắn |
+| Số thập phân viết dấu phẩy | Nhãn "2.5 cm" |
+
+Hình cố ý không theo tỉ lệ thì thêm dòng `scale free`.
+
+Khi trình bày, thư viện cũng giữ các quy ước: nét đen trắng, tên điểm chữ nghiêng, số đo chữ đứng; nhãn độ dài đặt ngoài hình và tránh nét vẽ, tên điểm, gạch bằng nhau, ký hiệu góc vuông và cung góc; nhãn nằm trên vùng gạch sọc hoặc chấm được lót nền trắng; hình ra đúng bề rộng `width`.
 
 ## Hình mẫu
 

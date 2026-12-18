@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="8cm" height="1.46cm" viewBox="-65.43 -4 302.38 55.17">
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M-1,1L1,-1M0,6L6,0M5,7L7,5" stroke="#000" stroke-width="0.7"/></pattern></defs>
+<path d="M166.09,47.17L186.02,47.17L186.02,30.56L166.09,30.56Z" fill="url(#hatch)" fill-rule="evenodd" stroke="none"/>
+<path d="M0,16.61L33.22,16.61L33.22,0L0,0Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M33.22,16.61L66.43,16.61L66.43,0L33.22,0Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M66.43,16.61L99.65,16.61L99.65,0L66.43,0Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0,47.17L33.22,47.17L33.22,30.56L0,30.56Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M33.22,47.17L66.43,47.17L66.43,30.56L33.22,30.56Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M66.43,47.17L99.65,47.17L99.65,30.56L66.43,30.56Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M99.65,47.17L132.87,47.17L132.87,30.56L99.65,30.56Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M132.87,47.17L166.09,47.17L166.09,30.56L132.87,30.56Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M166.09,47.17L186.02,47.17L186.02,30.56L166.09,30.56Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M197.64,47.17L204.95,47.17L204.95,0L197.64,0" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="-30.71" y="13.74" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">Số bé:</text>
+<text x="176.05" y="25.76" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">6</text>
+<text x="-34.71" y="44.3" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">Số lớn:</text>
+<text x="220.95" y="29.02" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">240</text>
+</svg>

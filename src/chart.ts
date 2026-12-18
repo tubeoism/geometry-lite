@@ -26,11 +26,13 @@ export type ChartState = {
   ystep?: number;
   grid: boolean;
   yaxisLine?: number;
+  /** Chỉ dùng mẫu tô in đen trắng an toàn (không tô xám đặc). */
+  bw: boolean;
 };
 
 export const chartState = (kind: ChartKind, line: number): ChartState => ({
   kind, line, values: false, guides: false, polygon: false, percent: kind === "pie",
-  width: 10, height: 6, series: [], grid: false,
+  width: 10, height: 6, series: [], grid: false, bw: false,
 });
 
 type Err = (line: number, msg: string) => never;
@@ -55,6 +57,9 @@ const DASHED: LineStyle = { dashed: true, thick: false };
 const ARROW: LineStyle = { dashed: false, thick: false, arrow: true };
 const BAR_FILLS: FillStyle[] = ["gray", "hatch", "white", "dots"];
 const PIE_FILLS: FillStyle[] = ["white", "light", "hatch", "gray", "dots", "rhatch", "cross", "vlines", "dark", "hlines"];
+/** Bản đen trắng (lệnh `chart ... bw`): không tô xám đặc, không lưới chéo dày. */
+const BAR_FILLS_BW: FillStyle[] = ["hatch", "white", "dots", "rhatch", "vlines", "hlines"];
+const PIE_FILLS_BW: FillStyle[] = ["white", "hatch", "dots", "rhatch", "vlines", "hlines"];
 /** Kiểu tô mà chữ đen đặt lên vẫn đọc rõ. */
 const PLAIN = new Set<FillStyle>(["white", "light", "gray"]);
 
@@ -134,7 +139,7 @@ export function buildChart(ch: ChartState, scene: Scene, err: Err): void {
         const x0 = X(i) - groupW / 2 + j * bw, h = Y(s.values[i]);
         const ring = [v(x0, 0), v(x0 + bw, 0), v(x0 + bw, h), v(x0, h)];
         if (h > 1e-9) {
-          scene.fills.push({ rings: [ring], style: s.style ?? BAR_FILLS[j] });
+          scene.fills.push({ rings: [ring], style: s.style ?? (ch.bw ? BAR_FILLS_BW : BAR_FILLS)[j] });
           scene.prims.push({ k: "poly", pts: ring, closed: true, style: SOLID });
         }
         guide(v(x0, h), false);
@@ -142,7 +147,7 @@ export function buildChart(ch: ChartState, scene: Scene, err: Err): void {
       }
       scene.texts.push({ k: "fixed", p: v(X(i), 0), text: ch.categories![i], dir: "s", italic: false });
     }
-    if (k > 1) legend(scene, ch.series.map((s, j) => ({ name: s.name ?? `Dãy ${j + 1}`, fill: s.style ?? BAR_FILLS[j] })), v(W + 1, H));
+    if (k > 1) legend(scene, ch.series.map((s, j) => ({ name: s.name ?? `Dãy ${j + 1}`, fill: s.style ?? (ch.bw ? BAR_FILLS_BW : BAR_FILLS)[j] })), v(W + 1, H));
   } else if (ch.kind === "line") {
     const lineStyles: LineStyle[] = [SOLID, DASHED, { dashed: false, thick: true }, { dashed: true, thick: true }];
     ch.series.forEach((s, j) => {
@@ -163,7 +168,7 @@ export function buildChart(ch: ChartState, scene: Scene, err: Err): void {
       const x0 = X(i), x1 = X(i + 1), h = Y(s.values[i]);
       const ring = [v(x0, 0), v(x1, 0), v(x1, h), v(x0, h)];
       if (h > 1e-9) {
-        scene.fills.push({ rings: [ring], style: s.style ?? "gray" });
+        scene.fills.push({ rings: [ring], style: s.style ?? (ch.bw ? "hatch" : "gray") });
         scene.prims.push({ k: "poly", pts: ring, closed: true, style: SOLID });
       }
       guide(v(x0, h), false);
@@ -187,13 +192,14 @@ function pie(ch: ChartState, scene: Scene, err: Err): void {
   const cat = ch.categories;
   if (!cat) err(ch.line, 'biểu đồ cần dòng "categories ..." (tên các phần)');
   if (s.values.length !== cat!.length) err(s.line, `có ${cat!.length} tên trong "categories" nên cần đúng ${cat!.length} số liệu`);
-  if (cat!.length > PIE_FILLS.length) err(ch.categoriesLine ?? ch.line, `biểu đồ hình quạt tròn có nhiều nhất ${PIE_FILLS.length} phần`);
+  const fills = ch.bw ? PIE_FILLS_BW : PIE_FILLS;
+  if (cat!.length > fills.length) err(ch.categoriesLine ?? ch.line, `biểu đồ hình quạt tròn${ch.bw ? " đen trắng" : ""} có nhiều nhất ${fills.length} phần`);
   const sum = s.values.reduce((a, b) => a + b, 0);
   if (!(sum > 0)) err(s.line, "tổng số liệu phải dương");
   const R = ch.height / 2;
   const c = v(0, 0);
   let a = Math.PI / 2; // bắt đầu từ phía trên, đi theo chiều kim đồng hồ
-  const styles = s.values.map((_, i) => PIE_FILLS[i]);
+  const styles = s.values.map((_, i) => fills[i]);
   s.values.forEach((x, i) => {
     const span = (2 * Math.PI * x) / sum;
     if (span < 1e-12) return;

@@ -1,17 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="7.8cm" height="4.28cm" viewBox="-37.28 -21.28 294.69 161.74">
+<svg xmlns="http://www.w3.org/2000/svg" width="8cm" height="4.38cm" viewBox="-37.28 -21.28 302.36 165.58">
 <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M-1,1L1,-1M0,6L6,0M5,7L7,5" stroke="#000" stroke-width="0.7"/></pattern></defs>
-<path d="M87.82,43.91L139.04,0L238.36,119.18Z" fill="url(#hatch)" fill-rule="evenodd" stroke="none"/>
-<path d="M0,0L139.04,0L238.36,119.18L0,119.18Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M0,0L238.36,119.18" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M139.04,0L0,119.18" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M90.64,45.32L143.52,0L246.03,123.02Z" fill="url(#hatch)" fill-rule="evenodd" stroke="none"/>
+<rect x="78.28" y="26.43" width="16.11" height="16.96" fill="#fff" stroke="none"/>
+<path d="M0,0L143.52,0L246.03,123.02L0,123.02Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0,0L246.03,123.02" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M143.52,0L0,123.02" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M0,8.8L8.8,8.8L8.8,0" stroke="#000" stroke-width="1" fill="none"/>
-<path d="M8.8,119.18L8.8,110.38L0,110.38" stroke="#000" stroke-width="1" fill="none"/>
-<text x="69.52" y="-5.6" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">7 cm</text>
-<text x="119.18" y="135.66" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">12 cm</text>
-<text x="-19.04" y="65.03" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">6 cm</text>
+<path d="M8.8,123.02L8.8,114.22L0,114.22" stroke="#000" stroke-width="1" fill="none"/>
+<text x="71.76" y="-5.6" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">7 cm</text>
+<text x="123.02" y="139.5" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">12 cm</text>
+<text x="-19.04" y="66.95" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">6 cm</text>
 <text x="-8.2" y="-2.76" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">A</text>
-<text x="143.36" y="-4.97" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">B</text>
-<text x="248.24" y="128.71" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">C</text>
-<text x="-8.2" y="132.82" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">D</text>
-<text x="83.51" y="38.94" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">O</text>
+<text x="147.83" y="-4.97" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">B</text>
+<text x="255.91" y="132.55" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">C</text>
+<text x="-8.2" y="136.65" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">D</text>
+<text x="86.33" y="40.35" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">O</text>
 </svg>

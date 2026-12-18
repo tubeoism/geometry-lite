@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="8cm" height="1.97cm" viewBox="-42.85 -4 302.39 74.6">
+<path d="M0,14.16L31.72,14.16L31.72,0L0,0Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M31.72,14.16L63.43,14.16L63.43,0L31.72,0Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M63.43,14.16L95.15,14.16L95.15,0L63.43,0Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0,40.21L31.72,40.21L31.72,26.05L0,26.05Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M31.72,40.21L63.43,40.21L63.43,26.05L31.72,26.05Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M63.43,40.21L95.15,40.21L95.15,26.05L63.43,26.05Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M95.15,40.21L126.87,40.21L126.87,26.05L95.15,26.05Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M126.87,40.21L158.59,40.21L158.59,26.05L126.87,26.05Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M169.69,40.21L176.67,40.21L176.67,0L169.69,0" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M95.15,14.16L95.15,50.12" stroke="#000" stroke-width="1.3" stroke-dasharray="5 3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M158.59,40.21L158.59,50.12" stroke="#000" stroke-width="1.3" stroke-dasharray="5 3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M126.87,50.12L102.83,50.12" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M95.15,50.12L104.75,46.6L104.75,53.64Z" fill="#000" stroke="none"/>
+<path d="M126.87,50.12L150.91,50.12" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M158.59,50.12L148.99,53.64L148.99,46.6Z" fill="#000" stroke="none"/>
+<text x="-19.81" y="12.52" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">Nữ:</text>
+<text x="-23.33" y="38.57" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">Nam:</text>
+<text x="218.11" y="25.55" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">? học sinh</text>
+<text x="126.87" y="65.8" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">12 học sinh</text>
+</svg>

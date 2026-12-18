@@ -13,7 +13,8 @@ import {
   sectionPolygon, containsPoint,
 } from "./geom3.ts";
 import { parseEquation } from "./equation.ts";
-import { type ChartState, type ChartKind, chartState, buildChart } from "./chart.ts";
+import { type ChartState, type ChartKind, chartState, buildChart, vn } from "./chart.ts";
+import { type TapeState, type TapeRow, type MotionState, tapeState, motionState, buildTape, buildMotion } from "./diagram.ts";
 
 // solid: buộc nét liền (hình không gian); arrow: vẽ mũi tên ở đầu cuối.
 export type LineStyle = { dashed: boolean; thick: boolean; solid?: boolean; arrow?: boolean };
@@ -151,6 +152,23 @@ export function evaluate(plan: Plan): Scene {
   const planeLabels: { ring: Vec[]; at: Vec | null; text: string }[] = [];
   // ----- biểu đồ thống kê -----
   let chart: ChartState | null = null;
+  // ----- sơ đồ đoạn thẳng, sơ đồ chuyển động -----
+  let tape: TapeState | null = null;
+  let motion: MotionState | null = null;
+  const oneDiagram = (a: Args): void => {
+    const had = chart?.line ?? tape?.line ?? motion?.line;
+    if (had !== undefined) a.err(`mỗi hình chỉ có một biểu đồ hoặc sơ đồ (đã có ở dòng ${had})`);
+  };
+  // ----- ghi lại ký hiệu và nhãn để tự kiểm logic hình ở cuối -----
+  const audit = {
+    equal: [] as { line: number; n: number; segs: [string, string][] }[],
+    right: [] as { line: number; names: [string, string, string] }[],
+    angle: [] as { line: number; n: number; names: [string, string, string] }[],
+    segLabels: [] as { line: number; a: string; b: string; text: string }[],
+    angLabels: [] as { line: number; names: [string, string, string]; text: string }[],
+    texts: [] as { line: number; text: string }[],
+  };
+  let scaleFree = false;
 
   const getP = (a: Args, name: string): Vec => {
     const p = pts.get(name);
@@ -835,18 +853,23 @@ export function evaluate(plan: Plan): Scene {
         if (a.peekId()?.toLowerCase() === "angle" && !pts.has(a.peekId()!)) {
           // label angle A B C "60°": ghi số đo trong góc ABC
           a.i++;
-          const [, p1] = pid(a); const [, p2] = pid(a); const [, p3] = pid(a);
+          const [n1, p1] = pid(a); const [n2, p2] = pid(a); const [n3, p3] = pid(a);
           const text = a.str("nội dung nhãn"); a.done();
           scene.texts.push({ k: "angle", a: p1, b: p2, c: p3, text });
+          audit.angLabels.push({ line: st.line, names: [n1, n2, n3], text });
+          audit.texts.push({ line: st.line, text });
           break;
         }
-        const [, p] = pid(a);
+        const [np, p] = pid(a);
         if (a.peek()?.t === "str") {
           const text = a.str("nội dung nhãn"); a.done();
           scene.texts.push({ k: "pt", p, text });
+          audit.texts.push({ line: st.line, text });
         } else {
-          const [, q] = pid(a);
+          const [nq, q] = pid(a);
           const text = a.str("nội dung nhãn"); a.done();
+          audit.segLabels.push({ line: st.line, a: np, b: nq, text });
+          audit.texts.push({ line: st.line, text });
           const poly = scene.polygons.find((pg) => isEdge(pg.pts, p, q));
           scene.texts.push({ k: "seg", a: p, b: q, text, poly: poly?.pts });
         }
@@ -863,8 +886,10 @@ export function evaluate(plan: Plan): Scene {
             const i = pg!.names.indexOf(n1);
             const m = pg!.pts.length;
             scene.marks.push({ k: "right", a: pg!.pts[(i - 1 + m) % m], b: p1, c: pg!.pts[(i + 1) % m] });
+            audit.right.push({ line: st.line, names: [pg!.names[(i - 1 + m) % m], n1, pg!.names[(i + 1) % m]] });
           } else {
             const [n2, p2] = pid(a); const [n3, p3] = pid(a); a.done();
+            audit.right.push({ line: st.line, names: [n1, n2, n3] });
             if (is3([n1, n2, n3])) {
               // Vẽ hình vuông nhỏ trong không gian rồi chiếu, để ký hiệu nằm đúng mặt phẳng của góc.
               const B = pts3.get(n2)!, u = sub3(pts3.get(n1)!, B), w = sub3(pts3.get(n3)!, B);
@@ -875,22 +900,25 @@ export function evaluate(plan: Plan): Scene {
           }
         } else if (kind === "equal") {
           const segs: [Vec, Vec][] = [];
+          const names: [string, string][] = [];
           let n = 1;
           while (a.more()) {
             const t = a.peek()!;
             if (t.t === "num") { n = a.num("số gạch"); break; }
-            const [, p] = pid(a); const [, q] = pid(a); a.skipComma();
-            segs.push([p, q]);
+            const [np, p] = pid(a); const [nq, q] = pid(a); a.skipComma();
+            segs.push([p, q]); names.push([np, nq]);
           }
           a.done();
           if (segs.length === 0) a.err('"mark equal" cần ít nhất một đoạn');
           if (n < 1 || n > 4 || !Number.isInteger(n)) a.err("số gạch phải là 1, 2, 3 hoặc 4");
           for (const [p, q] of segs) scene.marks.push({ k: "ticks", a: p, b: q, n });
+          audit.equal.push({ line: st.line, n, segs: names });
         } else if (kind === "angle") {
-          const [, p1] = pid(a); const [, p2] = pid(a); const [, p3] = pid(a);
+          const [n1, p1] = pid(a); const [n2, p2] = pid(a); const [n3, p3] = pid(a);
           const n = a.optNum() ?? 1;
           a.done();
           if (n < 1 || n > 3 || !Number.isInteger(n)) a.err("số cung phải là 1, 2 hoặc 3");
+          audit.angle.push({ line: st.line, n, names: [n1, n2, n3] });
           scene.marks.push({ k: "angle", a: p1, b: p2, c: p3, n });
         } else a.err(`không có ký hiệu "${kind}"; dùng right, equal hoặc angle`);
         break;
@@ -921,6 +949,13 @@ export function evaluate(plan: Plan): Scene {
         noName(); const w = a.num("bề rộng (cm)"); a.kw("cm"); a.done();
         if (w < 1 || w > 30) a.err("bề rộng nên trong khoảng 1 đến 30 cm");
         scene.settings.widthCm = w;
+        break;
+      }
+      case "scale": {
+        // scale free: hình minh hoạ không theo tỉ lệ, bỏ qua kiểm tra nhãn số đo khớp với hình
+        noName(); const w = a.id('"free"').toLowerCase(); a.done();
+        if (w !== "free") a.err('chỉ có "scale free" (hình không theo tỉ lệ)');
+        scaleFree = true;
         break;
       }
       case "font": {
@@ -1523,9 +1558,9 @@ export function evaluate(plan: Plan): Scene {
 
       // ---------- biểu đồ thống kê ----------
       case "chart": {
-        // chart bar|line|pie|histogram [values] [percent] [guides] [polygon] [size w h]
+        // chart bar|line|pie|histogram [values] [percent] [guides] [polygon] [bw] [size w h]
         noName();
-        if (chart) a.err(`mỗi hình chỉ có một biểu đồ (đã có ở dòng ${chart.line})`);
+        oneDiagram(a);
         const kind = a.id("loại biểu đồ (bar, line, pie, histogram)").toLowerCase();
         if (!["bar", "line", "pie", "histogram"].includes(kind)) a.err(`không có loại biểu đồ "${kind}"; dùng bar, line, pie hoặc histogram`);
         const ch = chartState(kind as ChartKind, st.line);
@@ -1534,6 +1569,7 @@ export function evaluate(plan: Plan): Scene {
           else if (a.kw("percent")) ch.percent = true;
           else if (a.kw("guides")) ch.guides = true;
           else if (a.kw("polygon")) ch.polygon = true;
+          else if (a.kw("bw")) ch.bw = true;
           else if (a.kw("size")) {
             if (kind === "pie") { ch.height = 2 * a.num("bán kính"); }
             else { ch.width = a.num("bề rộng"); ch.height = a.num("chiều cao"); }
@@ -1591,11 +1627,96 @@ export function evaluate(plan: Plan): Scene {
         break;
       }
 
+      // ---------- sơ đồ đoạn thẳng ----------
+      case "tape": {
+        // tape [unit u] [height h] [gap g]
+        noName(); oneDiagram(a);
+        const t = tapeState(st.line);
+        for (;;) {
+          if (a.kw("unit")) t.unit = a.num("độ dài một phần");
+          else if (a.kw("height")) t.height = a.num("bề cao mỗi hàng");
+          else if (a.kw("gap")) t.gap = a.num("khoảng cách giữa hai hàng");
+          else break;
+        }
+        a.done();
+        if (!(t.unit > 0 && t.height > 0 && t.gap > 0)) a.err("unit, height, gap phải dương");
+        tape = t;
+        break;
+      }
+      case "row": case "total": case "diff": {
+        noName();
+        if (!tape) a.err(`"${st.cmd}" phải đứng sau dòng "tape"`);
+        const t = tape!;
+        if (st.cmd === "row") {
+          const r: TapeRow = { name: a.str('tên hàng, ví dụ "Số bé:"'), parts: a.num("số phần bằng nhau"), line: st.line };
+          if (!Number.isInteger(r.parts) || r.parts < 1 || r.parts > 30) a.err("số phần phải là số nguyên từ 1 đến 30");
+          for (;;) {
+            if (a.kw("extra")) { r.extra = a.num("độ dài phần thêm (tính theo một phần)"); if (a.peek()?.t === "str") r.extraText = a.str("nhãn"); }
+            else if (a.kw("less")) { r.less = a.num("độ dài phần bớt (tính theo một phần)"); if (a.peek()?.t === "str") r.lessText = a.str("nhãn"); }
+            else if (a.kw("right")) r.right = a.str("chữ ghi bên phải hàng");
+            else {
+              const w = a.peekId()?.toLowerCase();
+              if (w && FILL_STYLES.has(w)) { a.i++; r.fill = w as FillStyle; } else break;
+            }
+          }
+          a.done();
+          if (r.extra !== undefined && !(r.extra > 0)) a.err("phần thêm phải dương");
+          if (r.less !== undefined && !(r.less > 0 && r.less < r.parts)) a.err("phần bớt phải dương và ngắn hơn hàng");
+          if (r.extra && r.less) a.err("một hàng chỉ có phần thêm hoặc phần bớt");
+          t.rows.push(r);
+        } else if (st.cmd === "total") {
+          if (t.total) a.err('đã có dòng "total"');
+          t.total = a.str("chữ ghi ở ngoặc tổng"); a.done();
+        } else {
+          if (t.diff) a.err('đã có dòng "diff"');
+          t.diff = a.str("chữ ghi phần hơn"); t.diffLine = st.line; a.done();
+        }
+        break;
+      }
+
+      // ---------- sơ đồ chuyển động ----------
+      case "motion": {
+        // motion [length L]
+        noName(); oneDiagram(a);
+        const m = motionState(st.line);
+        if (a.kw("length")) m.length = a.num("độ dài vẽ quãng đường");
+        a.done();
+        if (!(m.length > 0)) a.err("độ dài phải dương");
+        motion = m;
+        break;
+      }
+      case "stop": case "mover": case "distance": {
+        noName();
+        if (!motion) a.err(`"${st.cmd}" phải đứng sau dòng "motion"`);
+        const m = motion!;
+        if (st.cmd === "stop") {
+          const name = a.id("tên mốc"); const at = a.num("vị trí mốc (0 là đầu, 1 là cuối quãng đường)"); a.done();
+          if (m.stops.some((s) => s.name === name)) a.err(`đã có mốc "${name}"`);
+          if (m.stops.some((s) => Math.abs(s.at - at) < 1e-9)) a.err("hai mốc trùng vị trí");
+          m.stops.push({ name, at, line: st.line });
+        } else if (st.cmd === "mover") {
+          const name = a.str('tên người hoặc xe, ví dụ "Xe máy"');
+          if (!a.kw("from")) a.err('cần "from vị_trí", ví dụ mover "Ô tô" from 0 right');
+          const from = a.num("vị trí xuất phát (0 đến 1)");
+          const d = a.id('hướng đi ("left" hoặc "right")').toLowerCase();
+          if (d !== "left" && d !== "right") a.err('hướng đi là "left" hoặc "right"');
+          const text = a.peek()?.t === "str" ? a.str("vận tốc") : undefined;
+          a.done();
+          m.movers.push({ name, from, dir: d === "right" ? 1 : -1, text, line: st.line });
+        } else {
+          const p = a.id("mốc đầu"), q = a.id("mốc cuối"); const text = a.str('chữ ghi, ví dụ "120 km"'); a.done();
+          m.distances.push({ a: p, b: q, text, line: st.line });
+        }
+        break;
+      }
+
       default:
         a.err(`không có lệnh "${st.cmd}"`);
     }
   }
   if (chart) buildChart(chart, scene, (line, msg) => { throw new GeoError(line, msg); });
+  if (tape) buildTape(tape, scene, (line, msg) => { throw new GeoError(line, msg); });
+  if (motion) buildMotion(motion, scene, (line, msg) => { throw new GeoError(line, msg); });
   // Nhãn mặt phẳng: đặt sau cùng để tránh mọi điểm đã có, trong miếng mặt phẳng, gần một góc.
   for (const pl of planeLabels) {
     let at = pl.at;
@@ -1612,6 +1733,7 @@ export function evaluate(plan: Plan): Scene {
     scene.texts.push({ k: "center", p: at, text: pl.text, italic: true });
   }
   resolveHidden(scene, segs3, solids, proj, [...pts3.values()]);
+  runAudit(scene, audit, scaleFree, pts, pts3);
   return scene;
 }
 
@@ -1884,4 +2006,168 @@ function boxConvex(lo: Vec3, hi: Vec3): Convex {
     [c(0, 0, 0), c(0, 1, 0), c(0, 1, 1), c(0, 0, 1)],
     [c(1, 0, 0), c(1, 1, 0), c(1, 1, 1), c(1, 0, 1)],
   ]);
+}
+
+// ---------------- Tự kiểm logic hình ----------------
+// Hình trong đề là một lời khẳng định: ký hiệu, nhãn và dáng hình không được nói điều đề không nói,
+// cũng không được mâu thuẫn với số liệu. Chỉ ghi các lỗi (KHÔNG ĐẠT) vào scene.checks.
+
+type AuditData = {
+  equal: { line: number; n: number; segs: [string, string][] }[];
+  right: { line: number; names: [string, string, string] }[];
+  angle: { line: number; n: number; names: [string, string, string] }[];
+  segLabels: { line: number; a: string; b: string; text: string }[];
+  angLabels: { line: number; names: [string, string, string]; text: string }[];
+  texts: { line: number; text: string }[];
+};
+
+const UNIT_M: Record<string, number> = { km: 1000, hm: 100, dam: 10, m: 1, dm: 0.1, cm: 0.01, mm: 0.001 };
+
+/** Đọc nhãn độ dài kiểu "12 cm", "2,5 m", "1.200 m". Trả về giá trị (đổi ra mét nếu có đơn vị) và nhóm đơn vị. */
+function parseLength(text: string): { val: number; unit: string; group: string } | null {
+  const m = /^\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?\s*(km|hm|dam|dm|cm|mm|m)?\s*$/.exec(text);
+  if (!m) return null;
+  const val = Number(m[1].replace(/\./g, "") + (m[2] ? "." + m[2] : ""));
+  if (!(val > 0)) return null;
+  return m[3] ? { val: val * UNIT_M[m[3]], unit: m[3], group: "len" } : { val, unit: "", group: "none" };
+}
+
+function runAudit(scene: Scene, au: AuditData, scaleFree: boolean, pts: Map<string, PointInfo>, pts3: Map<string, Vec3>): void {
+  const fail = (line: number, text: string, detail: string): void => { scene.checks.push({ line, text: `tự kiểm: ${text}`, ok: false, detail }); };
+  const both3 = (ns: string[]): boolean => ns.every((n) => pts3.has(n));
+  const P = (n: string): Vec => pts.get(n)!.p;
+  const P3 = (n: string): Vec3 => pts3.get(n) ?? v3(P(n).x, P(n).y, 0);
+  const segLen = (a: string, b: string): number => (both3([a, b]) ? dist3(P3(a), P3(b)) : dist(P(a), P(b)));
+  const angDeg = (a: string, b: string, c: string): number => {
+    const use3 = both3([a, b, c]);
+    const u = use3 ? sub3(P3(a), P3(b)) : v3(P(a).x - P(b).x, P(a).y - P(b).y, 0);
+    const w = use3 ? sub3(P3(c), P3(b)) : v3(P(c).x - P(b).x, P(c).y - P(b).y, 0);
+    const cs = dot3(u, w) / Math.max(1e-12, len3(u) * len3(w));
+    return (Math.acos(Math.max(-1, Math.min(1, cs))) * 180) / Math.PI;
+  };
+  const visible = (n: string): boolean => { const i = pts.get(n)!; return i.label || i.dot; };
+  const nameAt = (q: Vec): string => {
+    let best = "";
+    for (const i of pts.values()) if (dist(i.p, q) < 1e-7 && (best === "" || visible(i.name))) best = i.name;
+    return best;
+  };
+
+  // 1) Cùng số gạch thì phải bằng nhau
+  const byN = new Map<number, { line: number; a: string; b: string; L: number }[]>();
+  for (const e of au.equal) for (const [a, b] of e.segs) {
+    const g = byN.get(e.n) ?? []; g.push({ line: e.line, a, b, L: segLen(a, b) }); byN.set(e.n, g);
+  }
+  for (const [n, g] of byN) {
+    const ref = g[0];
+    for (const s of g.slice(1)) {
+      if (Math.abs(s.L - ref.L) > 1e-6 * Math.max(1, ref.L)) {
+        fail(s.line, `ký hiệu ${n} gạch trên ${s.a}${s.b}`, `${s.a}${s.b} = ${vn(s.L)} nhưng ${ref.a}${ref.b} = ${vn(ref.L)}; các đoạn cùng số gạch phải bằng nhau`);
+      }
+    }
+  }
+
+  // 2) Ký hiệu đặt lên một phần đoạn thẳng mà điểm chia bị ẩn: người đọc sẽ hiểu dấu thuộc cả đoạn nhìn thấy
+  const edges: [Vec, Vec][] = [];
+  const vertices: Vec[] = [];
+  for (const pr of scene.prims) if (pr.k === "poly") {
+    vertices.push(...pr.pts);
+    const m = pr.pts.length;
+    for (let i = 0; i + 1 < m + (pr.closed ? 1 : 0); i++) edges.push([pr.pts[i], pr.pts[(i + 1) % m]]);
+  }
+  const reported = new Set<string>();
+  for (const e of au.equal) for (const [a, b] of e.segs) {
+    if (both3([a, b]) || (visible(a) && visible(b))) continue;
+    const p = P(a), q = P(b);
+    const edge = edges.find(([u, w]) => onSeg(p, u, w) && onSeg(q, u, w));
+    if (!edge) continue;
+    const [U, W] = edge, d = sub(W, U), L2 = dot(d, d);
+    const tOf = (x: Vec): number => dot(sub(x, U), d) / L2;
+    const brk = [0, 1];
+    for (const i of pts.values()) if (visible(i.name) && onSeg(i.p, U, W)) brk.push(tOf(i.p));
+    for (const x of vertices) if (onSeg(x, U, W)) brk.push(tOf(x));
+    const t0 = Math.min(tOf(p), tOf(q)), t1 = Math.max(tOf(p), tOf(q));
+    const s0 = Math.max(...brk.filter((t) => t <= t0 + 1e-9));
+    const s1 = Math.min(...brk.filter((t) => t >= t1 - 1e-9));
+    const key = `${e.n}:${vn(U.x)},${vn(U.y)},${vn(W.x)},${vn(W.y)}:${vn(s0)}-${vn(s1)}`;
+    if (reported.has(key)) continue;
+    // các đoạn cùng số gạch nằm trên cạnh này
+    const iv: [number, number][] = [];
+    for (const f of au.equal) if (f.n === e.n) for (const [c, dn] of f.segs) {
+      if (both3([c, dn]) || !onSeg(P(c), U, W) || !onSeg(P(dn), U, W)) continue;
+      const x0 = Math.min(tOf(P(c)), tOf(P(dn))), x1 = Math.max(tOf(P(c)), tOf(P(dn)));
+      iv.push([x0, x1]);
+    }
+    iv.sort((x, y) => x[0] - y[0]);
+    let reach = s0;
+    for (const [x0, x1] of iv) if (x0 <= reach + 1e-9 && x1 > reach) reach = x1;
+    if (reach < s1 - 1e-9) {
+      reported.add(key);
+      const hid = [a, b].filter((n) => !visible(n)).join(", ");
+      let X = nameAt(lerp(U, W, s0)), Y = nameAt(lerp(U, W, s1));
+      if (tOf(p) > tOf(q)) [X, Y] = [Y, X];
+      const whole = X && Y ? `${X}${Y}` : "chứa nó";
+      fail(e.line, `ký hiệu bằng nhau trên ${a}${b}`, `điểm ${hid} không hiện trên hình nên người đọc thấy dấu thuộc cả đoạn ${whole}; đánh dấu đủ các phần của đoạn ${whole} hoặc hiện tên điểm ${hid}`);
+    }
+  }
+
+  // 3) Ký hiệu góc vuông phải đặt ở góc vuông thật
+  for (const r of au.right) {
+    const deg = angDeg(...r.names);
+    if (Math.abs(deg - 90) > 1e-4) fail(r.line, `ký hiệu góc vuông tại ${r.names[1]}`, `góc ${r.names.join("")} = ${vn(deg, 2)}°, không phải góc vuông`);
+  }
+
+  // 4) Cùng số cung thì hai góc phải bằng nhau
+  const angN = new Map<number, { line: number; names: string[]; deg: number }[]>();
+  for (const r of au.angle) { const g = angN.get(r.n) ?? []; g.push({ line: r.line, names: r.names, deg: angDeg(...r.names) }); angN.set(r.n, g); }
+  for (const [n, g] of angN) for (const s of g.slice(1)) {
+    if (Math.abs(s.deg - g[0].deg) > 1e-4) fail(s.line, `ký hiệu ${n} cung ở góc ${s.names.join("")}`, `góc ${s.names.join("")} = ${vn(s.deg, 2)}° nhưng góc ${g[0].names.join("")} = ${vn(g[0].deg, 2)}°; các góc cùng số cung phải bằng nhau`);
+  }
+
+  // 5) Góc gần vuông mà không vuông: hình nói một điều đề không nói
+  const rightAt = (a: string, b: string, c: string): boolean =>
+    au.right.some((r) => r.names[1] === b && new Set([r.names[0], r.names[2]]).size === 2 && [a, c].every((x) => r.names[0] === x || r.names[2] === x));
+  const seen = new Set<string>();
+  for (const pg of scene.polygons) {
+    if (pg.names.some((n) => pts3.has(n))) continue;
+    const m = pg.names.length;
+    for (let i = 0; i < m; i++) {
+      const a = pg.names[(i - 1 + m) % m], b = pg.names[i], c = pg.names[(i + 1) % m];
+      const key = [b, ...[a, c].sort()].join(" ");
+      if (seen.has(key)) continue; seen.add(key);
+      const deg = angDeg(a, b, c);
+      const off = Math.abs(deg - 90);
+      if (off > 0.05 && off < 4 && !rightAt(a, b, c)) {
+        fail(pts.get(b)!.line, `góc ${a}${b}${c} = ${vn(deg, 1)}° trông như góc vuông`, "đề không cho góc vuông thì vẽ lệch rõ hơn (cách 90° ít nhất 4°); nếu đúng là góc vuông thì sửa số liệu và đánh dấu góc vuông");
+      }
+    }
+  }
+
+  // 6) Nhãn số đo phải khớp tỉ lệ hình (trừ khi khai báo scale free)
+  if (!scaleFree) {
+    for (const group of ["len", "none"]) {
+      const items = au.segLabels.map((l) => ({ l, v: parseLength(l.text) })).filter((x) => x.v && x.v.group === group)
+        .map((x) => ({ ...x, r: x.v!.val / Math.max(1e-12, segLen(x.l.a, x.l.b)) }));
+      if (items.length < 2) continue;
+      const rs = items.map((x) => x.r).sort((x, y) => x - y);
+      const med = items.length === 2 ? items[0].r : rs[Math.floor((rs.length - 1) / 2)];
+      for (const x of items) {
+        if (Math.abs(x.r / med - 1) <= 0.03) continue;
+        const k = x.v!.unit ? UNIT_M[x.v!.unit] : 1;
+        const want = (segLen(x.l.a, x.l.b) * med) / k;
+        fail(x.l.line, `nhãn ${x.l.a}${x.l.b} "${x.l.text}" không khớp tỉ lệ hình`,
+          `theo các nhãn khác, ${x.l.a}${x.l.b} trên hình ứng với khoảng ${vn(want, 2)}${x.v!.unit ? " " + x.v!.unit : ""}; sửa số liệu cho đúng, hoặc thêm "scale free" nếu hình cố ý không theo tỉ lệ`);
+      }
+    }
+    for (const l of au.angLabels) {
+      const m = /^\s*(\d+(?:,\d+)?)\s*°\s*$/.exec(l.text);
+      if (!m) continue;
+      const want = Number(m[1].replace(",", ".")), deg = angDeg(...l.names);
+      if (Math.abs(deg - want) > 1.5) fail(l.line, `nhãn góc ${l.names.join("")} "${l.text}"`, `góc vẽ ra bằng ${vn(deg, 1)}°; sửa số liệu, hoặc thêm "scale free" nếu hình cố ý không theo tỉ lệ`);
+    }
+  }
+
+  // 7) Số thập phân viết dấu phẩy
+  for (const t of au.texts) {
+    if (/\d\.(\d{1,2}|\d{4,})(?!\d)/.test(t.text)) fail(t.line, `nhãn "${t.text}" dùng dấu chấm thập phân`, "sách Việt Nam viết dấu phẩy, ví dụ 2,5 cm");
+  }
 }

@@ -387,6 +387,17 @@ test("biểu đồ hình quạt tròn: phần trăm dấu phẩy, đủ 360 đ�
   assert.ok(v.texts.some((t) => t.text === "5") && !v.texts.some((t) => t.text.endsWith("%")));
 });
 
+test("biểu đồ bw: chỉ dùng mẫu tô in đen trắng", () => {
+  const SOLID_GRAY = new Set(["gray", "light", "dark", "cross"]);
+  const pie = run('chart pie bw\ncategories "A" "B" "C" "D" "E" "F"\nseries 1 2 3 4 5 6');
+  assert.ok(pie.fills.length >= 6 && pie.fills.every((f) => !SOLID_GRAY.has(f.style)));
+  assert.throws(() => run('chart pie bw\ncategories "A" "B" "C" "D" "E" "F" "G"\nseries 1 1 1 1 1 1 1'), /đen trắng có nhiều nhất 6/);
+  const bar = run('chart bar bw\ncategories "6A" "6B"\nseries "Nam" 3 4\nseries "Nữ" 5 2');
+  assert.ok(bar.fills.every((f) => !SOLID_GRAY.has(f.style)));
+  const his = run('chart histogram bw\nclasses 0 10 20\nseries 3 5');
+  assert.ok(his.fills.every((f) => !SOLID_GRAY.has(f.style)));
+});
+
 test("biểu đồ đoạn thẳng và tần số ghép nhóm", () => {
   const ln = run('chart line values\ncategories "1" "2" "3"\nseries 1 3 2\nseries "B" 2 2 2');
   assert.equal(ln.points.filter((p) => p.dot).length, 6);
@@ -400,4 +411,111 @@ test("biểu đồ đoạn thẳng và tần số ghép nhóm", () => {
 test("các mẫu tô đen trắng mới có trong SVG", () => {
   const { svg } = renderSource("A = (0,0); B = (2,0); C = (2,2); D = (0,2)\nfill A B C dots\nfill A C D cross\nfill A B D rhatch");
   for (const id of ["dots", "cross", "rhatch"]) assert.match(svg, new RegExp(`<pattern id="${id}"`));
+});
+
+test("độ rộng ra đúng bằng width, kể cả hình cao và hình có nhãn dài", () => {
+  const cases = [
+    "width 7 cm\nfont 9.5 pt\ntriangle A B C base 12 height 6 apex 0.38\nM = on B C 1/3\nseg A M",
+    "width 8 cm\nfont 9.5 pt\nA = (0, 18); B = (16, 18); C = (16, 11); D = (28, 11); E = (28, 0); F = (0, 0)\npolygon A B C D E F\nlabel A B \"16 m\"; label F A \"18 m\"; label D E \"11 m\"",
+    "width 5 cm\nrect A B C D size 2 12",
+  ];
+  for (const src of cases) {
+    const want = Number(/width (\S+) cm/.exec(src)![1]);
+    const r = renderSource(src);
+    near(r.widthCm, want, 0.01);
+    assert.match(r.svg, new RegExp(`width="${want}cm"`));
+  }
+});
+
+test("nhãn nằm trên vùng gạch sọc có nền trắng, nhãn ngoài vùng tô thì không", () => {
+  const hatched = renderSource('rect A B C D size 12 8\nM = midpoint B C\nfill A M D hatch\nmeasure area A M D unit "cm"').svg;
+  assert.equal((hatched.match(/<rect [^>]*fill="#fff"/g) ?? []).length, 1);
+  const plain = renderSource('rect A B C D size 12 8\nlabel A B "12 cm"').svg;
+  assert.equal((plain.match(/<rect [^>]*fill="#fff"/g) ?? []).length, 0);
+});
+
+const fails = (src: string) => run(src).checks.filter((c) => !c.ok && c.text.startsWith("tự kiểm")).map((c) => c.text);
+
+test("tự kiểm: dấu bằng nhau trên một phần đoạn có điểm chia bị ẩn thì báo lỗi", () => {
+  const base = "triangle A B C base 12 height 7 apex 0.38\nN = on A C 1/4\nseg B N\n";
+  const bad = base + "Q = midpoint A C\nhide Q\nmark equal A N, N Q 2";
+  assert.equal(fails(bad).length, 1);
+  assert.match(fails(bad)[0], /NQ/);
+  const good = base + "Q = on A C 2/4\nR = on A C 3/4\nhide Q R\nmark equal A N, N Q, Q R, R C 2";
+  assert.deepEqual(fails(good), []);
+  // hiện tên điểm chia thì không còn hiểu nhầm
+  assert.deepEqual(fails(base + "Q = midpoint A C\nmark equal A N, N Q 2"), []);
+});
+
+test("tự kiểm: cùng số gạch, cùng số cung phải bằng nhau; ký hiệu vuông phải đặt ở góc vuông", () => {
+  const src = "A = (0, 0); B = (4, 0); C = (1, 3)\npolygon A B C\n";
+  assert.equal(fails(src + "mark equal A B, A C").length, 1);
+  assert.equal(fails(src + "mark angle B A C\nmark angle A B C").length, 1);
+  assert.equal(fails(src + "mark right B A C").length, 1);
+  assert.deepEqual(fails("rect A B C D size 4 3\nmark right A\nmark equal A B, D C"), []);
+});
+
+test("tự kiểm: góc gần vuông mà không đánh dấu thì báo, góc vuông thật hay lệch rõ thì không", () => {
+  assert.equal(fails("triangle A B C base 12 height 6 apex 0.38").length, 1);
+  assert.deepEqual(fails("triangle A B C base 12 height 7 apex 0.38"), []);
+  assert.deepEqual(fails("rect A B C D size 5 3"), []);
+});
+
+test("tự kiểm: nhãn độ dài, nhãn góc phải khớp tỉ lệ hình, trừ khi scale free", () => {
+  const l = "rect A B C D size 16 10\nlabel A B \"16 m\"\nlabel B C \"1.000 cm\"\n";
+  assert.deepEqual(fails(l), []);
+  const bad = "rect A B C D size 16 10\nlabel A B \"16 m\"\nlabel B C \"12 m\"\nlabel D C \"16 m\"";
+  assert.equal(fails(bad).length, 1);
+  assert.match(fails(bad)[0], /BC/);
+  assert.deepEqual(fails("scale free\n" + bad), []);
+  const ang = "A = (0, 0); B = (4, 0); C = (2, 3)\npolygon A B C\nlabel angle B A C \"60°\"";
+  assert.equal(fails(ang).length, 1);
+});
+
+test("tự kiểm: số thập phân phải viết dấu phẩy", () => {
+  assert.equal(fails("A = (0, 0); B = (2.5, 0)\nseg A B\nlabel A B \"2.5 cm\"").length, 1);
+  assert.deepEqual(fails("A = (0, 0); B = (2.5, 0)\nseg A B\nlabel A B \"2,5 cm\""), []);
+});
+
+test("mọi hình mẫu qua được bước tự kiểm", () => {
+  for (const f of readdirSync(examplesDir).filter((x) => x.endsWith(".geo"))) {
+    assert.deepEqual(fails(readFileSync(join(examplesDir, f), "utf8")), [], f);
+  }
+});
+
+// ---------- Sơ đồ Tiểu học ----------
+
+test("sơ đồ đoạn thẳng: số ô, phần thêm gạch sọc, ngoặc tổng, mũi tên phần hơn", () => {
+  const sc = run('tape\nrow "Số bé:" 3\nrow "Số lớn:" 5 extra 0.6 "6"\ntotal "240"\ndiff "?"');
+  const boxes = sc.prims.filter((p) => p.k === "poly" && p.closed);
+  assert.equal(boxes.length, 3 + 5 + 1);
+  assert.equal(sc.fills.filter((f) => f.style === "hatch").length, 1);
+  const texts = sc.texts.map((t) => t.text);
+  for (const t of ["Số bé:", "Số lớn:", "6", "240", "?"]) assert.ok(texts.includes(t), t);
+  assert.equal(sc.prims.filter((p) => p.k === "poly" && p.style.arrow).length, 2);
+  // hàng cao khoảng 0,5 cm khi in, dù sơ đồ có ít hay nhiều phần
+  for (const src of ['tape\nrow "A:" 2', 'tape\nrow "A:" 12']) {
+    const r = renderSource(src);
+    assert.ok(r.heightCm > 0.4 && r.heightCm < 1.2, `${src}: cao ${r.heightCm}`);
+  }
+});
+
+test("sơ đồ đoạn thẳng: báo lỗi theo dòng", () => {
+  assert.throws(() => run('row "A:" 3'), /Dòng 1: .*"tape"/);
+  assert.throws(() => run('tape\nrow "A:" 2.5'), /Dòng 2: số phần/);
+  assert.throws(() => run('tape\nrow "A:" 3\ndiff "5"'), /hai hàng/);
+  assert.throws(() => run('tape\nchart bar'), /Dòng 2: mỗi hình chỉ có một/);
+});
+
+test("sơ đồ chuyển động: quãng đường, mốc, mũi tên xe đen trắng, quãng giữa hai mốc", () => {
+  const src = 'motion\nstop A 0\nstop B 1\nstop C 0.4\nmover "Xe máy" from 0 right "40 km/giờ"\nmover "Ô tô" from 1 left "60 km/giờ"\ndistance A B "120 km"';
+  const sc = run(src);
+  const texts = sc.texts.map((t) => t.text);
+  for (const t of ["A", "B", "C", "Xe máy: 40 km/giờ", "Ô tô: 60 km/giờ", "120 km"]) assert.ok(texts.includes(t), t);
+  const arrows = sc.prims.filter((p) => p.k === "poly" && p.style.arrow);
+  assert.equal(arrows.length, 2 + 2);
+  const svg = renderSource(src).svg;
+  assert.ok(!/#(c0392b|1f6fb4)/i.test(svg), "không dùng màu");
+  assert.throws(() => run('motion\nstop A 0\nstop B 1\ndistance A D "5 km"'), /Dòng 4: chưa có mốc "D"/);
+  assert.throws(() => run('motion\nstop A 0\nstop B 1\nmover "X" from 0 up'), /left.*right/);
 });

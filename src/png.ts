@@ -1,7 +1,12 @@
-// Xuất PNG từ SVG bằng @resvg/resvg-js, đúng độ phân giải in (mặc định 300 dpi).
-// Ghi kèm khối pHYs để Word và trình xem ảnh hiểu đúng kích thước cm khi chèn.
+// Xuất PNG từ SVG, đúng độ phân giải in (mặc định 300 dpi). Dùng @resvg/resvg-js nếu đã cài;
+// chưa cài thì dùng LibreOffice (soffice) có sẵn trên máy. Ghi kèm khối pHYs để Word và trình xem
+// ảnh hiểu đúng kích thước cm khi chèn.
 
 import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { RenderResult } from "./svg.ts";
 
 const require = createRequire(import.meta.url);
@@ -54,11 +59,36 @@ export function setPngDpi(png: Uint8Array, dpi: number): Buffer {
   return Buffer.concat(parts);
 }
 
+function loadResvg(): typeof import("@resvg/resvg-js") | null {
+  try { return require("@resvg/resvg-js") as typeof import("@resvg/resvg-js"); }
+  catch (e) { if ((e as { code?: string }).code === "MODULE_NOT_FOUND") return null; throw e; }
+}
+
+/** Đổi SVG sang PNG bằng LibreOffice, đúng widthPx × heightPx điểm ảnh (phải cho cả hai, thiếu một thì LibreOffice bỏ qua). */
+function pngBySoffice(svg: string, widthPx: number, heightPx: number): Buffer {
+  const dir = mkdtempSync(join(tmpdir(), "geometry-lite-"));
+  try {
+    writeFileSync(join(dir, "hinh.svg"), svg);
+    const filter = `png:draw_png_Export:{"PixelWidth":{"type":"long","value":"${widthPx}"},"PixelHeight":{"type":"long","value":"${heightPx}"}}`;
+    try {
+      execFileSync("soffice", [`-env:UserInstallation=file://${join(dir, "profile")}`, "--headless", "--convert-to", filter, "hinh.svg", "--outdir", dir],
+        { cwd: dir, stdio: "ignore", timeout: 120_000 });
+    } catch {
+      throw new Error("Xuất PNG cần gói @resvg/resvg-js (npm install) hoặc LibreOffice (lệnh soffice); máy chưa có cả hai.");
+    }
+    return readFileSync(join(dir, "hinh.png"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /** Đổi kết quả render() sang PNG ở độ phân giải dpi. */
 export function toPng(r: RenderResult, opts: PngOptions = {}): Buffer {
   const dpi = opts.dpi ?? 300;
-  const { Resvg } = require("@resvg/resvg-js") as typeof import("@resvg/resvg-js");
   const widthPx = Math.max(1, Math.round((r.widthCm / 2.54) * dpi));
+  const mod = loadResvg();
+  if (!mod) return setPngDpi(pngBySoffice(r.svg, widthPx, Math.max(1, Math.round((r.heightCm / 2.54) * dpi))), dpi);
+  const { Resvg } = mod;
   const resvg = new Resvg(r.svg, {
     fitTo: { mode: "width", value: widthPx },
     background: "#ffffff",
