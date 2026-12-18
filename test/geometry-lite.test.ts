@@ -327,3 +327,38 @@ test("hai góc kề được đánh dấu có khe ở cạnh chung", () => {
   // cung đầu: điểm cuối (trên tia Oz) bị lùi lại khi có cung kề
   assert.ok(Math.hypot(a1[2] - b[0][2], a1[3] - b[0][3]) > 0.5);
 });
+
+test("đọc phương trình mặt phẳng và mặt cầu", async () => {
+  const { parseEquation } = await import("../src/equation.ts");
+  assert.deepEqual(parseEquation("2x - y + 3z - 6 = 0"), { q: 0, x: 2, y: -1, z: 3, c: -6 });
+  assert.deepEqual(parseEquation("(x-1)^2+(y+2)^2+z^2=9"), { q: 1, x: -2, y: 4, z: 0, c: -4 });
+  assert.deepEqual(parseEquation("x² + y² + z² − 2x + 4y − 4 = 0"), { q: 1, x: -2, y: 4, z: 0, c: -4 });
+  assert.deepEqual(parseEquation("z = 1,5"), { q: 0, x: 0, y: 0, z: 1, c: -1.5 });
+  assert.throws(() => parseEquation("x + y"), /=/);
+  assert.throws(() => parseEquation("x^2 + 2y^2 + z^2 = 1"));
+});
+
+test("hệ trục Oxyz: trục x hướng chéo xuống bên trái, y sang phải, z lên", () => {
+  const src = "axes3 3 4 3\nM = (2, 0, 0); N = (0, 2, 0); K = (0, 0, 2)\n";
+  const O = pt(src, "O"), M = pt(src, "M"), N = pt(src, "N"), K = pt(src, "K");
+  near(O.x, 0); near(O.y, 0);
+  assert.ok(M.x < 0 && M.y < 0);
+  near(N.x, 2); near(N.y, 0);
+  near(K.x, 0); near(K.y, 2);
+  assert.throws(() => run("A = (1, 2, 3)\naxes3 3 3 3"), /phải đứng trước/);
+  assert.throws(() => run("coordlines O"), /Oxyz/);
+});
+
+test("mặt phẳng, mặt cầu theo phương trình và các phép kiểm tra", () => {
+  const sc = run('axes3 3 4 3\nP = plane "x/2 + y/3 + z/2 = 1"\nA = (2, 0, 0); B = (0, 3, 0)\nH = projplane O P\ncheck onplane A P\ncheck onplane B P\ncheck perpplane O H P\ns = sphere "x^2 + y^2 + z^2 - 2x - 4y - 4z + 5 = 0" center I\nT = (1, 2, 4)\ncheck onsphere T s\nX = meetplane I T plane P');
+  assert.ok(sc.checks.every((x) => x.ok));
+  assert.equal(sc.texts.find((t) => t.k === "center")?.text, "(P)");
+  const I = pt('axes3 3 4 3\ns = sphere "(x-1)^2 + (y-2)^2 + (z-2)^2 = 4" center I', "I");
+  const ref = pt("axes3 3 4 3\nI = (1, 2, 2)", "I");
+  near(I.x, ref.x); near(I.y, ref.y);
+  assert.throws(() => run('axes3 3 3 3\ns = sphere "x^2 + y^2 + z^2 + 1 = 0"'), /không phải mặt cầu/);
+  assert.throws(() => run('P = plane "x + y + z = 1"'), /axes3/);
+  assert.throws(() => run('axes3 3 3 3\nP = plane "x + y + z = 20"'), /không cắt hộp/);
+  const bad = run('axes3 3 3 3\nP = plane "x + y + z = 1"\nA = (1, 1, 1)\ncheck onplane A P');
+  assert.equal(bad.checks[0].ok, false);
+});

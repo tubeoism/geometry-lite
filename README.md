@@ -2,11 +2,11 @@
 
 Thư viện vẽ hình học phẳng và hình không gian phục vụ ra đề Toán. Anh mô tả hình bằng vài dòng chữ, thư viện tính toạ độ và xuất ra hình SVG đúng kích thước in (đơn vị cm), nét đen trắng, chữ Times, sẵn sàng chèn vào đề.
 
-Bản 0.5 có ba nhóm hình:
+Bản 0.6 có ba nhóm hình:
 
 - **Hình lớp 5:** hình chữ nhật, hình vuông, tam giác, hình thang, hình bình hành, hình tròn, nửa hình tròn, quạt tròn, lưới ô vuông, phần tô và phần gạch chéo.
 - **Hình lớp 6 đến 9:** tia, góc và số đo góc, tia phân giác, tam giác cân, đối xứng tâm và đối xứng trục, phép quay, định lý Ta-lét, góc nội tiếp, góc ở tâm, tứ giác nội tiếp, góc tạo bởi tiếp tuyến và dây, hai đường tròn cắt nhau hoặc tiếp xúc, tiếp tuyến chung, hệ thức lượng trong tam giác vuông; đường trung trực, đa giác đều, phép vị tự, tịnh tiến và biến hình cả tam giác, đường tròn bàng tiếp.
-- **Hình THPT:** trực tâm, trọng tâm, tâm đường tròn ngoại tiếp và nội tiếp, phân giác, tiếp tuyến, vectơ, hệ trục Oxy, elip, hypebol, parabol; hình chóp, lăng trụ, hình hộp, hình nón, hình trụ, mặt cầu, thiết diện. Cạnh khuất của hình không gian tự vẽ nét đứt.
+- **Hình THPT:** trực tâm, trọng tâm, tâm đường tròn ngoại tiếp và nội tiếp, phân giác, tiếp tuyến, vectơ, hệ trục Oxy, elip, hypebol, parabol; hình chóp, lăng trụ, hình hộp, hình nón, hình trụ, mặt cầu, thiết diện; hệ toạ độ Oxyz với mặt phẳng và mặt cầu cho bằng phương trình. Cạnh khuất của hình không gian tự vẽ nét đứt.
 
 | | | |
 |:-:|:-:|:-:|
@@ -16,11 +16,12 @@ Bản 0.5 có ba nhóm hình:
 | ![](docs/samples/38-vi-tu-dong-dang.svg) | ![](docs/samples/40-duong-tron-bang-tiep.svg) | ![](docs/samples/42-ghi-so-do.svg) |
 | ![](docs/samples/11-tam-giac-duong-thang-euler.svg) | ![](docs/samples/15-elip.svg) | ![](docs/samples/13-tiep-tuyen.svg) |
 | ![](docs/samples/18-chop-tu-giac-deu.svg) | ![](docs/samples/21-hinh-hop-thiet-dien.svg) | ![](docs/samples/22-hinh-non.svg) |
+| ![](docs/samples/43-he-truc-oxyz.svg) | ![](docs/samples/44-mat-phang-doan-chan.svg) | ![](docs/samples/45-mat-cau-phuong-trinh.svg) |
 
 ## Đặc điểm
 
 - **Mô tả bằng văn bản, vẽ theo quan hệ.** Điểm M là trung điểm BC thì luôn nằm giữa BC; đổi kích thước hình chữ nhật, mọi điểm dựng theo nó tự đi theo.
-- **Kiểm tra số liệu.** Lệnh `check` xác nhận ba điểm thẳng hàng, hai đường song song, vuông góc, hai đoạn bằng nhau, số đo góc, hai góc bằng nhau, điểm nằm trên đường tròn, bốn điểm cùng thuộc một đường tròn, ba đường đồng quy, hai tam giác bằng nhau hoặc đồng dạng, đường thẳng hay đường tròn tiếp xúc với đường tròn; trong không gian còn kiểm tra bốn điểm đồng phẳng, đường thẳng vuông góc hoặc song song với mặt phẳng. Đề sai số liệu sẽ bị phát hiện trước khi in.
+- **Kiểm tra số liệu.** Lệnh `check` xác nhận ba điểm thẳng hàng, hai đường song song, vuông góc, hai đoạn bằng nhau, số đo góc, hai góc bằng nhau, điểm nằm trên đường tròn, bốn điểm cùng thuộc một đường tròn, ba đường đồng quy, hai tam giác bằng nhau hoặc đồng dạng, đường thẳng hay đường tròn tiếp xúc với đường tròn; trong không gian còn kiểm tra bốn điểm đồng phẳng, đường thẳng vuông góc hoặc song song với mặt phẳng, điểm thuộc mặt phẳng hay mặt cầu. Đề sai số liệu sẽ bị phát hiện trước khi in.
 - **Báo lỗi theo dòng, bằng tiếng Việt.** Ví dụ: `Dòng 3: không có điểm "Z"`.
 - **Tự đặt nhãn.** Tên điểm và nhãn độ dài được đặt tránh nét vẽ và tránh nhau. Tên như `F1` được viết thành F₁.
 - **Tự ghi số đo.** Lệnh `measure` tính độ dài, số đo góc, diện tích, chu vi và ghi vào hình theo cách viết Việt Nam (dấu phẩy thập phân), tiện cho hình ở phần đáp án.
@@ -184,7 +185,7 @@ Toạ độ không gian viết `A = (x, y, z)`: trục x sang phải, trục y h
 
 | Lệnh | Ý nghĩa |
 | --- | --- |
-| `view [angle d] [ratio k]` | Đổi góc và hệ số rút gọn của phép chiếu (viết trước mọi điểm không gian) |
+| `view [oxyz] [angle d] [ratio k]` | Đổi góc và hệ số rút gọn của phép chiếu (viết trước mọi điểm không gian); `oxyz` dùng quy ước trục của hệ toạ độ Oxyz |
 | `base A B C D square s` | Đáy hình vuông; cũng có `rect a b`, `parallelogram a b [angle d]` |
 | `base A B C sides a b c`, `base A B C regular s` | Đáy tam giác với BC = a, CA = b, AB = c, hoặc tam giác đều |
 | `base A B C D E regular s` | Đáy đa giác đều |
@@ -194,11 +195,26 @@ Toạ độ không gian viết `A = (x, y, z)`: trục x sang phải, trục y h
 | `cone S O radius r height h [at x y z]` | Hình nón |
 | `cylinder O O' radius r height h [at x y z]` | Hình trụ |
 | `s = sphere center O radius r [at x y z] [noequator]` | Mặt cầu, kèm đường xích đạo |
+| `s = sphere "phương trình" [center I] [noequator]` | Mặt cầu cho bằng phương trình; `center I` đặt tên cho tâm |
 | `section M N P [light \| gray \| hatch \| nofill]` | Thiết diện của khối đã vẽ cắt bởi mặt phẳng (MNP) |
 | `X = meetplane A B plane M N P` | Giao điểm đường thẳng AB với mặt phẳng (MNP) |
 | `H = projplane S A B C` | Hình chiếu vuông góc của S lên mặt phẳng (ABC) |
 
 Các lệnh `midpoint`, `on`, `foot`, `intersect`, `center`, `seg`, `path`, `polygon`, `mark right` và `check` dùng được cho cả điểm không gian. Nét liền hay nét đứt được tự chọn; muốn ép thì ghi `seg A B dashed` hoặc `seg A B solid`.
+
+### Hệ toạ độ Oxyz
+
+Theo quy ước lớp 12: trục Ox hướng chéo xuống bên trái (về phía người nhìn), trục Oy sang phải, trục Oz hướng lên. Lệnh `axes3` tự chuyển sang quy ước này, nên viết nó trước mọi điểm không gian. Phương trình viết như trong sách: `"2x − y + 3z − 6 = 0"`, `"x/2 + y/3 + z = 1"`, `"(x − 1)² + (y + 2)² + z² = 9"`; nhận cả `^2`, dấu phẩy thập phân và dấu trừ dài.
+
+| Lệnh | Ý nghĩa |
+| --- | --- |
+| `axes3 xmax ymax zmax [step s] [ticks] [numbers]` | Ba trục toạ độ, tự đặt gốc O; `numbers` ghi số trên các trục |
+| `coordlines M [box] [numbers]` | Đường gióng từ M xuống mặt (Oxy) và về ba trục; `box` vẽ cả hình hộp nhận OM làm đường chéo; `numbers` ghi toạ độ trên trục |
+| `P = plane "phương trình" [box x0 x1 y0 y1 z0 z1]` | Mặt phẳng cho bằng phương trình, vẽ phần nằm trong hộp (mặc định là hộp của hệ trục) |
+| `P = plane A B C [box ...]` | Mặt phẳng qua ba điểm, đặt tên để dùng lại |
+| tuỳ chọn của `plane` | `light`, `gray`, `hatch`, `nofill` (kiểu tô); `label "(α)"`, `nolabel`, `labelat x y z` (nhãn); `nodraw` (chỉ đặt tên, không vẽ) |
+
+Mặt phẳng đã đặt tên dùng được ở mọi chỗ cần mặt phẳng: `X = meetplane A B plane P`, `H = projplane S P`, `check perpplane A B P`, `check parallelplane A B P`.
 
 ### Nhãn và ký hiệu
 
@@ -245,10 +261,12 @@ Các lệnh `midpoint`, `on`, `foot`, `intersect`, `center`, `seg`, `path`, `pol
 | `check coplanar A B C D` | Bốn điểm đồng phẳng |
 | `check perpplane A B M N P` | Đường thẳng AB vuông góc với mặt phẳng (MNP) |
 | `check parallelplane A B M N P` | Đường thẳng AB song song (hoặc nằm trong) mặt phẳng (MNP) |
+| `check onplane A P` | A thuộc mặt phẳng P (tên mặt phẳng, hoặc ba điểm) |
+| `check onsphere A s` | A thuộc mặt cầu s |
 
 ## Hình mẫu
 
-Thư mục [examples](examples) có 10 bài lớp 5, 14 bài THPT và 18 bài lớp 6 đến 9, hình đã vẽ nằm ở [docs/samples](docs/samples):
+Thư mục [examples](examples) có 10 bài lớp 5, 14 bài THPT, 18 bài lớp 6 đến 9 và 4 bài hệ toạ độ Oxyz, hình đã vẽ nằm ở [docs/samples](docs/samples):
 
 | File | Nội dung |
 | --- | --- |
@@ -294,6 +312,10 @@ Thư mục [examples](examples) có 10 bài lớp 5, 14 bài THPT và 18 bài l�
 | `40-duong-tron-bang-tiep` | Lớp 9: đường tròn bàng tiếp, phân giác trong và ngoài đồng quy |
 | `41-hai-duong-tron-tiep-xuc` | Lớp 9: hai đường tròn tiếp xúc ngoài, tiếp tuyến chung trong và ngoài |
 | `42-ghi-so-do` | Hình đáp án: máy tự ghi độ dài, góc, diện tích |
+| `43-he-truc-oxyz` | Lớp 12: điểm trong hệ toạ độ Oxyz, đường gióng và toạ độ |
+| `44-mat-phang-doan-chan` | Lớp 12: mặt phẳng theo phương trình đoạn chắn, hình chiếu của O |
+| `45-mat-cau-phuong-trinh` | Lớp 12: mặt cầu cho bằng phương trình, tâm và bán kính |
+| `46-mat-phang-song-song-truc` | Lớp 12: mặt phẳng song song trục Oz và mặt phẳng song song (Oxy) |
 
 ## Kiểm thử
 
@@ -313,7 +335,6 @@ Chữ trong hình dùng Times New Roman. Máy không có phông này thì dùng 
 
 ## Lộ trình
 
-- Hệ toạ độ Oxyz: trục không gian, mặt phẳng và mặt cầu theo phương trình
 - Trang soạn thảo xem trước trực tiếp trên trình duyệt
 
 ## Giấy phép

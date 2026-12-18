@@ -12,6 +12,7 @@ import {
   intersectLines3, convexFromFaces, insideLengthConvex, insideLengthSphere, horizontalCircle,
   sectionPolygon, containsPoint,
 } from "./geom3.ts";
+import { parseEquation } from "./equation.ts";
 
 // solid: buộc nét liền (hình không gian); arrow: vẽ mũi tên ở đầu cuối.
 export type LineStyle = { dashed: boolean; thick: boolean; solid?: boolean; arrow?: boolean };
@@ -38,7 +39,7 @@ export type TextItem =
   | { k: "pt"; p: Vec; text: string }
   | { k: "fixed"; p: Vec; text: string; dir: string; italic: boolean }
   | { k: "angle"; a: Vec; b: Vec; c: Vec; text: string }
-  | { k: "center"; p: Vec; text: string };
+  | { k: "center"; p: Vec; text: string; italic?: boolean };
 
 export type PointInfo = { name: string; p: Vec; line: number; label: boolean; dot: boolean; dir?: string };
 
@@ -142,6 +143,11 @@ export function evaluate(plan: Plan): Scene {
   type Solid3 = { cv?: Convex; sphere?: Sphere };
   const solids: Solid3[] = [];
   const segs3: { pts: Vec3[]; style: LineStyle; closed: boolean }[] = [];
+  // ----- hệ toạ độ Oxyz -----
+  const planes = new Map<string, Plane>();
+  const spheres = new Map<string, Sphere>();
+  let axesBox: [Vec3, Vec3] | null = null;
+  const planeLabels: { ring: Vec[]; at: Vec | null; text: string }[] = [];
 
   const getP = (a: Args, name: string): Vec => {
     const p = pts.get(name);
@@ -154,6 +160,7 @@ export function evaluate(plan: Plan): Scene {
     const old = pts.get(name);
     if (old) a.err(`điểm "${name}" đã được định nghĩa ở dòng ${old.line}`);
     if (circles.has(name)) a.err(`tên "${name}" đã dùng cho một đường tròn`);
+    if (planes.has(name)) a.err(`tên "${name}" đã dùng cho một mặt phẳng`);
     const info: PointInfo = { name, p, line: a.st.line, label: true, dot: false };
     pts.set(name, info);
     scene.points.push(info);
@@ -179,7 +186,11 @@ export function evaluate(plan: Plan): Scene {
   };
   const draw3 = (ps: Vec3[], style: LineStyle, closed = false): void => { segs3.push({ pts: ps, style, closed }); };
   const plain = (): LineStyle => ({ dashed: false, thick: false });
+  /** Mặt phẳng: tên mặt phẳng đã định nghĩa (P = plane ...) hoặc ba điểm không gian. */
   const readPlane = (a: Args): Plane => {
+    a.skipComma();
+    const w = a.peekId();
+    if (w && planes.has(w)) { a.i++; return planes.get(w)!; }
     const [, p] = id3(a); const [, q] = id3(a); const [, r] = id3(a);
     return wrap(a, () => planeOf(p, q, r));
   };
@@ -919,7 +930,20 @@ export function evaluate(plan: Plan): Scene {
       // ---------- kiểm tra số học ----------
       case "check": {
         noName();
-        scene.checks.push(runCheck(a, pid, getCircle, as3, (n) => circles.has(n)));
+        const planeArg = (b: Args): Plane => {
+          b.skipComma();
+          const w = b.peekId();
+          if (w && planes.has(w)) { b.i++; return planes.get(w)!; }
+          const p = as3(pid(b)[0]), q = as3(pid(b)[0]), r = as3(pid(b)[0]);
+          return wrap(b, () => planeOf(p, q, r));
+        };
+        const sphereArg = (b: Args): Sphere => {
+          const n = b.id("tên mặt cầu");
+          const s = spheres.get(n);
+          if (!s) b.err(`chưa có mặt cầu "${n}"`);
+          return s!;
+        };
+        scene.checks.push(runCheck(a, pid, getCircle, as3, (n) => circles.has(n), planeArg, sphereArg));
         break;
       }
 
@@ -1108,8 +1132,12 @@ export function evaluate(plan: Plan): Scene {
       case "view": {
         noName();
         if (pts3.size > 0) a.err('"view" phải đứng trước mọi điểm trong không gian');
-        a.kw("oblique");
         const pr = defaultProjection();
+        for (;;) {
+          if (a.kw("oblique")) continue;
+          if (a.kw("oxyz")) { pr.oxyz = true; continue; }
+          break;
+        }
         for (;;) {
           if (a.kw("angle")) pr.angleDeg = a.num("góc (độ)");
           else if (a.kw("ratio")) pr.ratio = a.num("hệ số rút gọn");
@@ -1250,17 +1278,38 @@ export function evaluate(plan: Plan): Scene {
       }
       case "sphere": {
         // sphere s center O radius r [at x y z] [noequator]
+        // sphere s "x² + y² + z² − 2x + 4y − 4 = 0" [center I] [noequator]
         const n = name ?? `_c${++autoId}`;
-        if (circles.has(n)) a.err(`tên "${n}" đã được dùng`);
-        a.expectKw("center"); const cName = a.id("tâm");
-        a.expectKw("radius"); const r = a.num("bán kính");
-        const o = at3(a);
+        if (circles.has(n) || planes.has(n)) a.err(`tên "${n}" đã được dùng`);
+        let C: Vec3, r: number;
+        if (a.peek()?.t === "str") {
+          const src = a.str("phương trình mặt cầu");
+          const q = wrap(a, () => parseEquation(src));
+          if (q.q === 0) a.err("phương trình mặt cầu phải có x² + y² + z²");
+          const I = v3(-q.x / (2 * q.q), -q.y / (2 * q.q), -q.z / (2 * q.q));
+          const r2 = dot3(I, I) - q.c / q.q;
+          if (!(r2 > 1e-12)) a.err("phương trình này không phải mặt cầu (bán kính bình phương không dương)");
+          r = Math.sqrt(r2);
+          C = I;
+          if (a.kw("center")) {
+            const cName = a.id("tâm");
+            if (pts.has(cName)) {
+              const old = get3(a, cName);
+              if (dist3(old, I) > 1e-9) a.err(`điểm "${cName}" đã có nhưng không phải tâm mặt cầu ${fmtCoord3(I)}`);
+            } else def3(a, cName, I);
+          }
+        } else {
+          a.expectKw("center"); const cName = a.id("tâm");
+          a.expectKw("radius"); r = a.num("bán kính");
+          if (!(r > 0)) a.err("bán kính phải dương");
+          const o = at3(a);
+          C = getOrDef3(a, cName, () => o);
+        }
         const noEq = a.kw("noequator");
         const style = lineStyle(a);
         a.done();
-        if (!(r > 0)) a.err("bán kính phải dương");
-        const C = getOrDef3(a, cName, () => o);
         solids.push({ sphere: { c: C, r } });
+        spheres.set(n, { c: C, r });
         const c2 = project(proj, C);
         scene.prims.push({ k: "circle", c: c2, r, style });
         circles.set(n, { c: c2, r, line: st.line });
@@ -1306,9 +1355,186 @@ export function evaluate(plan: Plan): Scene {
         break;
       }
 
+
+      // ---------- hệ toạ độ Oxyz ----------
+      case "axes3": {
+        // axes3 xmax ymax zmax [step s] [ticks] [numbers]
+        noName();
+        const xm = a.num("độ dài trục Ox"), ym = a.num("độ dài trục Oy"), zm = a.num("độ dài trục Oz");
+        let step = 1, ticks = false, numbers = false;
+        for (;;) {
+          if (a.kw("step")) step = a.num("bước chia");
+          else if (a.kw("ticks")) ticks = true;
+          else if (a.kw("numbers")) { numbers = true; ticks = true; }
+          else break;
+        }
+        a.done();
+        if (!(xm > 0 && ym > 0 && zm > 0)) a.err("độ dài các trục phải dương");
+        if (!(step > 0)) a.err("bước chia phải dương");
+        if (axesBox) a.err("hình đã có hệ trục Oxyz");
+        if (!proj.oxyz) {
+          if (pts3.size > 0) a.err('"axes3" phải đứng trước mọi điểm trong không gian (hoặc viết "view oxyz" ở đầu)');
+          proj = { ...proj, oxyz: true };
+        }
+        if (pts.has("O")) {
+          if (dist3(get3(a, "O"), v3(0, 0, 0)) > 1e-9) a.err('điểm "O" đã có nhưng không phải gốc toạ độ');
+        } else def3(a, "O", v3(0, 0, 0));
+        const o2 = project(proj, v3(0, 0, 0));
+        // tên gốc O đặt như trên hệ trục phẳng: thử vài góc, tránh số trên trục
+        pts.get("O")!.label = false;
+        scene.texts.push({ k: "fixed", p: o2, text: "O", dir: "nw", italic: true });
+        const arrow: LineStyle = { dashed: false, thick: false, arrow: true };
+        const ext = 0.6 * step;
+        const axesDef: [Vec3, number, string][] = [[v3(1, 0, 0), xm, "x"], [v3(0, 1, 0), ym, "y"], [v3(0, 0, 1), zm, "z"]];
+        for (const [u, m, lab] of axesDef) {
+          const d2 = sub(project(proj, u), o2);
+          const k = len(d2);
+          // phần kéo dài có cùng độ dài trên hình vẽ ở cả ba trục
+          const end = project(proj, mul3(u, m + ext / k));
+          scene.prims.push({ k: "poly", pts: [o2, end], closed: false, style: arrow });
+          scene.texts.push({ k: "fixed", p: end, text: lab, dir: dirName(d2), italic: true });
+          if (!ticks) continue;
+          const dn = norm(d2);
+          const side = lab === "x" ? v(-dn.y, dn.x) : lab === "y" ? v(0, -1) : v(-1, 0);
+          const pp = perpL(dn);
+          const tk = 0.12 * step;
+          for (let i = 1; i * step <= m + 1e-9; i++) {
+            const q = project(proj, mul3(u, i * step));
+            scene.marks.push({ k: "path", pts: [add(q, mul(pp, -tk)), add(q, mul(pp, tk))] });
+            if (numbers) scene.texts.push({ k: "fixed", p: q, text: fmtNum(i * step), dir: dirName(side), italic: false });
+          }
+        }
+        axesBox = [v3(0, 0, 0), v3(xm, ym, zm)];
+        break;
+      }
+      case "coordlines": {
+        // coordlines A [box] [numbers]: đường gióng từ A xuống mặt (Oxy) và về các trục
+        noName();
+        if (!proj.oxyz) a.err('"coordlines" cần hệ trục Oxyz ("axes3" hoặc "view oxyz")');
+        const [, A] = id3(a);
+        let box = false, numbers = false;
+        for (;;) {
+          if (a.kw("box")) box = true;
+          else if (a.kw("numbers")) numbers = true;
+          else break;
+        }
+        a.done();
+        const dashed: LineStyle = { dashed: true, thick: false };
+        const P = (q: Vec3): Vec => project(proj, q);
+        const segs: [Vec3, Vec3][] = [];
+        const add2 = (p: Vec3, q: Vec3): void => { if (dist3(p, q) > 1e-9) segs.push([p, q]); };
+        const A1 = v3(A.x, A.y, 0), Ax = v3(A.x, 0, 0), Ay = v3(0, A.y, 0), Az = v3(0, 0, A.z);
+        if (box) {
+          // hộp chữ nhật có hai đỉnh đối là O và A; bỏ các cạnh nằm trên phần trục dương đã vẽ
+          const cs = [0, 1].flatMap((i) => [0, 1].flatMap((j) => [0, 1].map((k) => v3(i * A.x, j * A.y, k * A.z))));
+          for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) {
+            const p = cs[i], q = cs[j];
+            const diff = [p.x !== q.x, p.y !== q.y, p.z !== q.z].filter(Boolean).length;
+            if (diff !== 1) continue;
+            const onAxis = [p, q].every((r) => [r.x, r.y, r.z].filter((t) => t === 0).length >= 2);
+            const coord = p.x !== q.x ? A.x : p.y !== q.y ? A.y : A.z;
+            if (onAxis && coord > 0) continue;
+            add2(p, q);
+          }
+        } else {
+          add2(A, A1);
+          if (A.x !== 0 && A.y !== 0) { add2(A1, Ax); add2(A1, Ay); }
+          if (A.z !== 0 && (A.x !== 0 || A.y !== 0)) add2(A, Az);
+          // toạ độ âm: kéo dài trục bằng nét đứt về phía âm
+          if (A.x < 0) add2(v3(0, 0, 0), Ax);
+          if (A.y < 0) add2(v3(0, 0, 0), Ay);
+          if (A.z < 0) add2(v3(0, 0, 0), Az);
+        }
+        for (const [p, q] of segs) scene.prims.push({ k: "poly", pts: [P(p), P(q)], closed: false, style: dashed });
+        if (numbers) {
+          const o2 = P(v3(0, 0, 0));
+          const nums: [Vec3, number, Vec3][] = [[Ax, A.x, v3(1, 0, 0)], [Ay, A.y, v3(0, 1, 0)], [Az, A.z, v3(0, 0, 1)]];
+          for (const [q, val, u] of nums) {
+            if (val === 0) continue;
+            const dn = norm(sub(P(u), o2));
+            const side = u.x ? v(-dn.y, dn.x) : u.y ? v(0, -1) : v(-1, 0);
+            scene.texts.push({ k: "fixed", p: P(q), text: fmtNum(val), dir: dirName(side), italic: false });
+          }
+        }
+        break;
+      }
+      case "plane": {
+        // P = plane "2x − y + 3z − 6 = 0" | plane A B C
+        //     [box x0 x1 y0 y1 z0 z1] [light|gray|dark|hatch|white|nofill] [label "(P)" | nolabel] [nodraw] [style]
+        const n = needName();
+        if (pts.has(n) || circles.has(n) || planes.has(n)) a.err(`tên "${n}" đã được dùng`);
+        let pl: Plane;
+        let fromEq = false;
+        if (a.peek()?.t === "str") {
+          const src = a.str("phương trình mặt phẳng");
+          const q = wrap(a, () => parseEquation(src));
+          if (q.q !== 0) a.err("phương trình mặt phẳng không có x², y², z² (đây là mặt cầu?)");
+          const nv = v3(q.x, q.y, q.z), L = len3(nv);
+          if (L < 1e-12) a.err("phương trình không chứa x, y, z nên không phải mặt phẳng");
+          pl = { n: mul3(nv, 1 / L), d: -q.c / L };
+          fromEq = true;
+        } else {
+          const [, p] = id3(a); const [, q] = id3(a); const [, r] = id3(a);
+          pl = wrap(a, () => planeOf(p, q, r));
+        }
+        let box: [Vec3, Vec3] | null = axesBox;
+        let fillStyle: FillStyle | null = "light";
+        let label: string | null = n.startsWith("_") ? null : `(${n})`;
+        let draw = true;
+        let labelAt: Vec3 | null = null;
+        for (;;) {
+          if (a.kw("labelat")) { labelAt = v3(a.num("x"), a.num("y"), a.num("z")); continue; }
+          if (a.kw("box")) {
+            const x0 = a.num("x nhỏ nhất"), x1 = a.num("x lớn nhất"), y0 = a.num("y nhỏ nhất"), y1 = a.num("y lớn nhất"), z0 = a.num("z nhỏ nhất"), z1 = a.num("z lớn nhất");
+            if (!(x0 < x1 && y0 < y1 && z0 < z1)) a.err("hộp phải có x0 < x1, y0 < y1, z0 < z1");
+            box = [v3(x0, y0, z0), v3(x1, y1, z1)];
+            continue;
+          }
+          if (a.kw("nofill")) { fillStyle = null; continue; }
+          if (a.kw("label")) { label = a.str("nhãn mặt phẳng"); continue; }
+          if (a.kw("nolabel")) { label = null; continue; }
+          if (a.kw("nodraw")) { draw = false; continue; }
+          const w = a.peekId()?.toLowerCase();
+          if (w && FILL_STYLES.has(w)) { a.i++; fillStyle = w as FillStyle; continue; }
+          break;
+        }
+        const style = lineStyle(a);
+        a.done();
+        planes.set(n, pl);
+        if (!draw) break;
+        if (!box) {
+          if (fromEq) a.err('chưa biết vẽ mặt phẳng tới đâu: dùng "axes3" trước, hoặc thêm box x0 x1 y0 y1 z0 z1, hoặc "nodraw"');
+          break;
+        }
+        const cv = boxConvex(box[0], box[1]);
+        const sc = Math.max(1, dist3(box[0], box[1]));
+        const poly = sectionPolygon(cv, pl, 1e-9 * sc);
+        if (poly.length < 3) a.err("mặt phẳng không cắt hộp vẽ; thử nới rộng box hoặc trục");
+        draw3(poly, style, true);
+        const ring = poly.map((q) => project(proj, q));
+        if (fillStyle) scene.fills.push({ rings: [ring], style: fillStyle });
+        if (label) planeLabels.push({ ring, at: labelAt ? project(proj, labelAt) : null, text: label });
+        break;
+      }
+
       default:
         a.err(`không có lệnh "${st.cmd}"`);
     }
+  }
+  // Nhãn mặt phẳng: đặt sau cùng để tránh mọi điểm đã có, trong miếng mặt phẳng, gần một góc.
+  for (const pl of planeLabels) {
+    let at = pl.at;
+    if (!at) {
+      const c = centroid(pl.ring);
+      const others = scene.points.map((q) => q.p);
+      let bestScore = -Infinity;
+      at = c;
+      for (const cand of [c, ...pl.ring.map((q) => lerp(c, q, 0.6))]) {
+        const sc = others.length ? Math.min(...others.map((q) => dist(q, cand))) : 0;
+        if (sc > bestScore + 1e-9) { bestScore = sc; at = cand; }
+      }
+    }
+    scene.texts.push({ k: "center", p: at, text: pl.text, italic: true });
   }
   resolveHidden(scene, segs3, solids, proj, [...pts3.values()]);
   return scene;
@@ -1350,8 +1576,10 @@ function runCheck(
   getCircle: (a: Args) => Circle,
   as3: (n: string) => Vec3,
   isCircle: (n: string) => boolean,
+  planeArg: (a: Args) => Plane,
+  sphereArg: (a: Args) => Sphere,
 ): CheckResult {
-  const kind = a.id("loại kiểm tra (collinear, parallel, perp, equal, angle, equalangle, concyclic, oncircle, concurrent, congruent, similar, tangent, coplanar, perpplane, parallelplane)").toLowerCase();
+  const kind = a.id("loại kiểm tra (collinear, parallel, perp, equal, angle, equalangle, concyclic, oncircle, concurrent, congruent, similar, tangent, coplanar, perpplane, parallelplane, onplane, onsphere)").toLowerCase();
   const P = (): Vec3 => as3(pid(a)[0]);
   const tol = 1e-6;
   let ok = false;
@@ -1379,14 +1607,21 @@ function runCheck(
     const val = Math.abs(dot3(n, sub3(w, p))) / Math.max(1, len3(n) * dist3(p, w));
     ok = val < tol; detail = `độ lệch ${val.toExponential(2)}`;
   } else if (kind === "perpplane" || kind === "parallelplane") {
-    // AB vuông góc / song song với mặt phẳng (CDE)
-    const p1 = P(), p2 = P(), q1 = P(), q2 = P(), q3 = P(); a.done();
+    // AB vuông góc / song song với mặt phẳng (CDE) hoặc mặt phẳng đã đặt tên
+    const p1 = P(), p2 = P(); const pl = planeArg(a); a.done();
     const d = unit(p1, p2);
-    const nrm = cross3(sub3(q2, q1), sub3(q3, q1));
-    if (len3(nrm) < 1e-12) a.err("ba điểm thẳng hàng, không xác định mặt phẳng");
-    const nn = norm3(nrm);
+    const nn = pl.n;
     const val = kind === "perpplane" ? len3(cross3(d, nn)) : Math.abs(dot3(d, nn));
     ok = val < tol; detail = `độ lệch ${val.toExponential(2)}`;
+  } else if (kind === "onplane") {
+    // check onplane A P: A thuộc mặt phẳng P (tên hoặc ba điểm)
+    const p = P(); const pl = planeArg(a); a.done();
+    const val = Math.abs(dot3(pl.n, p) - pl.d);
+    ok = val < tol * Math.max(1, len3(p)); detail = `khoảng cách ${fmt(val)}`;
+  } else if (kind === "onsphere") {
+    const p = P(); const s = sphereArg(a); a.done();
+    const dd = dist3(p, s.c);
+    ok = Math.abs(dd - s.r) < tol * Math.max(1, s.r); detail = `cách tâm ${fmt(dd)}, bán kính ${fmt(s.r)}`;
   } else if (kind === "angle") {
     // check angle A B C d: góc ABC bằng d độ
     const p = P(), q = P(), r = P(); const deg = a.num("số đo góc (độ)"); a.done();
@@ -1551,4 +1786,27 @@ function resolveHidden(
       });
     }
   }
+}
+
+/** Viết toạ độ điểm không gian, ví dụ (1; −2; 0). */
+const fmtCoord3 = (p: Vec3): string => `(${fmtNum(p.x)}; ${fmtNum(p.y)}; ${fmtNum(p.z)})`;
+
+/** Hướng (n, ne, e...) gần nhất với một vectơ trên hình (y hướng lên). */
+function dirName(d: Vec): string {
+  const names = ["e", "ne", "n", "nw", "w", "sw", "s", "se"];
+  const k = Math.round(Math.atan2(d.y, d.x) / (Math.PI / 4));
+  return names[((k % 8) + 8) % 8];
+}
+
+/** Hộp chữ nhật [lo, hi] dưới dạng khối lồi. */
+function boxConvex(lo: Vec3, hi: Vec3): Convex {
+  const c = (i: number, j: number, k: number): Vec3 => v3(i ? hi.x : lo.x, j ? hi.y : lo.y, k ? hi.z : lo.z);
+  return convexFromFaces([
+    [c(0, 0, 0), c(1, 0, 0), c(1, 1, 0), c(0, 1, 0)],
+    [c(0, 0, 1), c(1, 0, 1), c(1, 1, 1), c(0, 1, 1)],
+    [c(0, 0, 0), c(1, 0, 0), c(1, 0, 1), c(0, 0, 1)],
+    [c(0, 1, 0), c(1, 1, 0), c(1, 1, 1), c(0, 1, 1)],
+    [c(0, 0, 0), c(0, 1, 0), c(0, 1, 1), c(0, 0, 1)],
+    [c(1, 0, 0), c(1, 1, 0), c(1, 1, 1), c(1, 0, 1)],
+  ]);
 }

@@ -23,19 +23,29 @@ export const norm3 = (a: Vec3): Vec3 => {
 export const centroid3 = (ps: Vec3[]): Vec3 => mul3(ps.reduce(add3, v3(0, 0, 0)), 1 / ps.length);
 
 /** Phép chiếu song song (chiếu xiên) như hình biểu diễn trong SGK. */
-export type Projection = { kind: "oblique"; angleDeg: number; ratio: number };
+/**
+ * Phép chiếu song song kiểu sách giáo khoa.
+ * Mặc định: trục x sang phải, trục y hướng vào trong trang, trục z hướng lên.
+ * oxyz: quy ước hệ toạ độ Oxyz lớp 12, trục x hướng ra phía người nhìn (chéo xuống bên trái), trục y sang phải, trục z hướng lên.
+ */
+export type Projection = { kind: "oblique"; angleDeg: number; ratio: number; oxyz?: boolean };
 
 export const defaultProjection = (): Projection => ({ kind: "oblique", angleDeg: 45, ratio: 0.5 });
 
+/** Đổi toạ độ Oxyz sang hệ dựng hình mặc định (phải, vào trong, lên). */
+const toStd = (pr: Projection, p: Vec3): Vec3 => (pr.oxyz ? v3(p.y, -p.x, p.z) : p);
+
 export function project(pr: Projection, p: Vec3): Vec {
   const a = (pr.angleDeg * Math.PI) / 180;
-  return v(p.x + pr.ratio * p.y * Math.cos(a), p.z + pr.ratio * p.y * Math.sin(a));
+  const q = toStd(pr, p);
+  return v(q.x + pr.ratio * q.y * Math.cos(a), q.z + pr.ratio * q.y * Math.sin(a));
 }
 
 /** Hướng từ một điểm về phía người nhìn (mọi điểm trên tia này chiếu về cùng một điểm). */
 export function towardViewer(pr: Projection): Vec3 {
   const a = (pr.angleDeg * Math.PI) / 180;
-  return norm3(v3(pr.ratio * Math.cos(a), -1, pr.ratio * Math.sin(a)));
+  const u = norm3(v3(pr.ratio * Math.cos(a), -1, pr.ratio * Math.sin(a)));
+  return pr.oxyz ? v3(-u.y, u.x, u.z) : u;
 }
 
 /** Mặt phẳng n·x = d. */

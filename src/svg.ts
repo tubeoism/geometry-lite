@@ -285,7 +285,7 @@ export function render(scene: Scene): RenderResult {
     placeText(pick.c, t.text, t.italic);
   }
   // Nhãn đặt đúng tại một điểm (số đo diện tích, chu vi ở giữa hình)
-  for (const t of scene.texts.filter((x): x is Extract<TextItem, { k: "center" }> => x.k === "center")) placeText(S(t.p), t.text, false);
+  for (const t of scene.texts.filter((x): x is Extract<TextItem, { k: "center" }> => x.k === "center")) placeText(S(t.p), t.text, t.italic ?? false);
   // Số đo góc: đặt trên tia phân giác, ngoài cung đánh dấu
   for (const t of scene.texts.filter((x): x is Extract<TextItem, { k: "angle" }> => x.k === "angle")) {
     const b = S(t.b), u = norm(sub(S(t.a), b)), w2 = norm(sub(S(t.c), b));
