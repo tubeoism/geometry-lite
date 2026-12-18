@@ -1558,7 +1558,7 @@ export function evaluate(plan: Plan): Scene {
 
       // ---------- biểu đồ thống kê ----------
       case "chart": {
-        // chart bar|line|pie|histogram [values] [percent] [guides] [polygon] [size w h]
+        // chart bar|line|pie|histogram [values] [percent] [guides] [polygon] [bw] [size w h]
         noName();
         oneDiagram(a);
         const kind = a.id("loại biểu đồ (bar, line, pie, histogram)").toLowerCase();
@@ -1569,6 +1569,7 @@ export function evaluate(plan: Plan): Scene {
           else if (a.kw("percent")) ch.percent = true;
           else if (a.kw("guides")) ch.guides = true;
           else if (a.kw("polygon")) ch.polygon = true;
+          else if (a.kw("bw")) ch.bw = true;
           else if (a.kw("size")) {
             if (kind === "pie") { ch.height = 2 * a.num("bán kính"); }
             else { ch.width = a.num("bề rộng"); ch.height = a.num("chiều cao"); }

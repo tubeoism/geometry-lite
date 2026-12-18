@@ -387,6 +387,17 @@ test("biểu đồ hình quạt tròn: phần trăm dấu phẩy, đủ 360 đ�
   assert.ok(v.texts.some((t) => t.text === "5") && !v.texts.some((t) => t.text.endsWith("%")));
 });
 
+test("biểu đồ bw: chỉ dùng mẫu tô in đen trắng", () => {
+  const SOLID_GRAY = new Set(["gray", "light", "dark", "cross"]);
+  const pie = run('chart pie bw\ncategories "A" "B" "C" "D" "E" "F"\nseries 1 2 3 4 5 6');
+  assert.ok(pie.fills.length >= 6 && pie.fills.every((f) => !SOLID_GRAY.has(f.style)));
+  assert.throws(() => run('chart pie bw\ncategories "A" "B" "C" "D" "E" "F" "G"\nseries 1 1 1 1 1 1 1'), /đen trắng có nhiều nhất 6/);
+  const bar = run('chart bar bw\ncategories "6A" "6B"\nseries "Nam" 3 4\nseries "Nữ" 5 2');
+  assert.ok(bar.fills.every((f) => !SOLID_GRAY.has(f.style)));
+  const his = run('chart histogram bw\nclasses 0 10 20\nseries 3 5');
+  assert.ok(his.fills.every((f) => !SOLID_GRAY.has(f.style)));
+});
+
 test("biểu đồ đoạn thẳng và tần số ghép nhóm", () => {
   const ln = run('chart line values\ncategories "1" "2" "3"\nseries 1 3 2\nseries "B" 2 2 2');
   assert.equal(ln.points.filter((p) => p.dot).length, 6);

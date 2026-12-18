@@ -230,6 +230,7 @@ Mỗi file vẽ một biểu đồ, nét đen trắng như sách giáo khoa. Dò
 | `chart bar [values] [guides] [size w h]` | Biểu đồ cột; nhiều dãy `series` thành biểu đồ cột kép, có chú giải |
 | `chart line [values] [guides]` | Biểu đồ đoạn thẳng; `guides` kẻ đường gióng xuống trục hoành |
 | `chart pie [percent \| values] [size r]` | Biểu đồ hình quạt tròn, bắt đầu từ phía trên, theo chiều kim đồng hồ; mặc định ghi phần trăm |
+| `chart ... bw` | Bản in đen trắng: chỉ dùng trắng, gạch sọc, chấm, sọc đứng/ngang, không tô xám đặc (hình quạt tối đa 6 phần) |
 | `chart histogram [values] [polygon] [guides]` | Biểu đồ tần số ghép nhóm; `polygon` vẽ thêm đa giác tần số |
 | `categories "6A" "6B" ...` | Tên các cột, các điểm hoặc các phần của hình quạt |
 | `classes 150 155 160 ...` | Đầu mút các nhóm (biểu đồ ghép nhóm); nhóm đầu không bắt đầu từ 0 thì trục hoành có dấu ngắt |
