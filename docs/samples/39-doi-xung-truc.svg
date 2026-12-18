@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="7.42cm" height="5.92cm" viewBox="-19.05 -34.71 280.53 223.66">
+<path d="M77.12,28.04L0,119.18L91.14,108.67Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M161.25,28.04L238.36,119.18L147.22,108.67Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M119.18,184.95L119.18,-30.71" stroke="#000" stroke-width="1.3" stroke-dasharray="5 3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M77.12,28.04L161.25,28.04" stroke="#000" stroke-width="1.3" stroke-dasharray="5 3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M110.38,28.04L110.38,19.24L119.18,19.24" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M98.15,32.84L98.15,23.24" stroke="#000" stroke-width="1.1" fill="none"/>
+<path d="M140.21,32.84L140.21,23.24" stroke="#000" stroke-width="1.1" fill="none"/>
+<text x="109.13" y="1.28" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">d</text>
+<text x="72.81" y="23.07" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">A</text>
+<text x="-9.87" y="128.71" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">B</text>
+<text x="86.83" y="124.51" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">C</text>
+<text x="165.88" y="22.3" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">A'</text>
+<text x="250.11" y="129.49" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">B'</text>
+<text x="151.86" y="125.29" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">C'</text>
+</svg>

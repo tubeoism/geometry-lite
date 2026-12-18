@@ -233,3 +233,97 @@ test("ghi số đo góc vào trong góc", () => {
   const m = /<text x="([\d.-]+)" y="([\d.-]+)"[^>]*>90°<\/text>/.exec(svg);
   assert.ok(m, "có nhãn 90°");
 });
+
+test("trung trực, phân giác trong và ngoài dạng đường", () => {
+  const base = "A = (0, 0); B = (6, 0); C = (1, 4)\n";
+  const E = pt(base + "E = perpbisector A B meet A C", "E");
+  near(Math.hypot(E.x - 0, E.y), Math.hypot(E.x - 6, E.y), 1e-9);
+  const D = pt(base + "D = anglebisector B A C meet B C", "D");
+  // tính chất đường phân giác: DB/DC = AB/AC
+  near(Math.hypot(D.x - 6, D.y) / Math.hypot(D.x - 1, D.y - 4), 6 / Math.hypot(1, 4), 1e-9);
+  const ch = run(base + "D = anglebisector B A C meet B C\nX = anglebisector A B C outer meet A C\ncheck angle B A D " +
+    ((Math.atan2(4, 1) * 90) / Math.PI).toString()).checks;
+  assert.ok(ch.every((x) => x.ok));
+  const s = run(base + "perpbisector A B dashed\nanglebisector B A C\nanglebisector B A C outer");
+  assert.deepEqual(s.prims.slice(-3).map((p) => p.k), ["line", "ray", "line"]);
+  assert.throws(() => run(base + "O = (20, 20)\nc = circle center O radius 1\nX = anglebisector B A C meet circle c"), /tia không cắt/);
+});
+
+test("đa giác đều: từ độ dài cạnh và dựng trên cạnh có sẵn", () => {
+  const sc = run("regular A B C D E F side 2\ncheck equal A B C D\ncheck equal B C F A\ncheck angle A B C 120");
+  assert.ok(sc.checks.every((x) => x.ok));
+  // tam giác đều dựng ra ngoài hình vuông: AE = AD, góc ADE = 15°
+  const sq = run("regular D C B A side 4\nregular A B E\ncheck angle A D E 15\ncheck equal A E A D");
+  assert.ok(sq.checks.every((x) => x.ok));
+  const fl = pt("A = (0, 0); B = (2, 0)\nregular A B C flip", "C");
+  assert.ok(fl.y < 0);
+});
+
+test("điểm theo góc và độ dài, tia cắt đường thẳng", () => {
+  const C = pt("A = (0, 0); B = (5, 0)\nC = from A B angle 60 length 2", "C");
+  near(C.x, 1); near(C.y, Math.sqrt(3));
+  const D = pt("A = (1, 1)\nD = from A angle 90 length 3", "D");
+  near(D.x, 1); near(D.y, 4);
+  const M = pt("O = (0, 0); X = (4, 0); P = (4, 0); Q = (0, 4)\nM = from O X angle 45 meet P Q", "M");
+  near(M.x, 2); near(M.y, 2);
+  assert.throws(() => run("O = (0, 0); X = (4, 0); P = (4, 0); Q = (0, 4)\nM = from O X angle 225 meet P Q"), /tia không cắt/);
+});
+
+test("vị tự, tịnh tiến, biến hình cả tam giác", () => {
+  const P = pt("O = (1, 1); A = (3, 2)\nP = dilate A from O ratio -1/2", "P");
+  near(P.x, 0); near(P.y, 0.5);
+  const T = pt("A = (1, 2); M = (0, 0); N = (3, -1)\nT = translate A by M N", "T");
+  near(T.x, 4); near(T.y, 1);
+  const src = "A = (0, 0); B = (3, 0); C = (1, 2); O = (5, 1); P = (0, 4); Q = (2, 6)\n";
+  const sc = run(src +
+    "map A B C to A1 B1 C1 rotate around O angle 70\ncheck congruent A B C A1 B1 C1\n" +
+    "map A B C to A2 B2 C2 dilate from O ratio 3\ncheck similar A B C A2 B2 C2\ncheck parallel A B A2 B2\n" +
+    "map A B C to A3 B3 C3 reflect over P Q nodraw\ncheck congruent A B C A3 B3 C3\n" +
+    "map A B to A4 B4 translate by P Q");
+  assert.ok(sc.checks.every((x) => x.ok));
+  // ảnh qua vị tự 3 không bằng tam giác ban đầu
+  assert.ok(!run(src + "map A B C to A2 B2 C2 dilate from O ratio 3\ncheck congruent A B C A2 B2 C2").checks[0].ok);
+  // vị tự trong không gian
+  const Z = pt("O = (0, 0, 0); A = (1, 2, 3)\nZ = dilate A from O ratio 2", "Z");
+  assert.ok(Number.isFinite(Z.x));
+  assert.throws(() => run("O = (0, 0, 0); A = (1, 2, 3)\nZ = rotate A around O angle 30"), /hình phẳng/);
+});
+
+test("kiểm tra đồng quy, đồng dạng, tiếp xúc", () => {
+  const tri = "A = (0, 0); B = (6, 0); C = (2, 4)\n";
+  const ok = run(tri + "M = midpoint B C; N = midpoint C A; P = midpoint A B\ncheck concurrent A M B N C P").checks;
+  assert.ok(ok[0].ok);
+  const bad = run(tri + "M = midpoint B C; N = midpoint C A\ncheck concurrent A M B N C A").checks;
+  assert.ok(!bad[0].ok);
+  const tg = run("O = (0, 0); P = (5, 0)\nc = circle center O radius 3\nd = circle center P radius 2\nA = (3, -1); B = (3, 1)\ncheck tangent c d\ncheck tangent A B c").checks;
+  assert.ok(tg.every((x) => x.ok));
+  assert.match(tg[0].detail, /ngoài/);
+  assert.ok(!run("O = (0, 0); P = (4, 0)\nc = circle center O radius 3\nd = circle center P radius 2\ncheck tangent c d").checks[0].ok);
+});
+
+test("tâm và đường tròn bàng tiếp, cung qua ba điểm", () => {
+  const src = "triangle A B C sides 5 6 7\nJ = excenter A B C\nk = excircle A B C\ncheck oncircle J J\n";
+  assert.throws(() => run(src), /đường tròn/); // J là điểm, không phải đường tròn
+  const sc = run("triangle A B C sides 5 6 7\nJ = excenter A B C\nk = excircle A B C\nD = anglebisector B A C meet B C\ncheck collinear A D J\ncheck tangent B C k\ncheck tangent A B k\ncheck tangent A C k");
+  assert.ok(sc.checks.every((x) => x.ok));
+  const arc = run("A = (-2, 0); B = (0, -2); C = (2, 0)\narcthrough A B C").prims.at(-1)!;
+  assert.equal(arc.k, "arc");
+  if (arc.k === "arc") { near(arc.span, Math.PI, 1e-9); near(Math.sin(arc.a0 + arc.span / 2), -1, 1e-9); }
+});
+
+test("ghi số đo tự động bằng dấu phẩy thập phân", () => {
+  const sc = run('A = (0, 0); B = (0, 3); C = (4, 0)\npolygon A B C\nmeasure B C unit "cm"\nmeasure angle A B C digits 1\nmeasure area A B C unit "cm" prefix "S = "\nmeasure perimeter A B C\nmeasure A B digits 3');
+  assert.deepEqual(sc.texts.map((t) => t.text), ["5 cm", "53,1°", "S = 6 cm²", "12", "3"]);
+  const { svg } = renderSource('A = (0, 0); B = (1, 0); C = (0, 1)\npolygon A B C\nmeasure B C');
+  assert.match(svg, />1,41</);
+});
+
+test("hai góc kề được đánh dấu có khe ở cạnh chung", () => {
+  const src = "O = (0, 0); x = (5, 0); y = (0, 5); z = (3, 3)\nseg O x; seg O y; seg O z\nmark angle x O z\n";
+  const one = renderSource(src).svg, two = renderSource(src + "mark angle z O y").svg;
+  const arcs = (s: string) => [...s.matchAll(/M([\d.]+),([\d.]+)A[\d.]+,[\d.]+ 0 0 \d ([\d.]+),([\d.]+)/g)].map((m) => m.slice(1).map(Number));
+  const [a1] = arcs(one), b = arcs(two);
+  assert.equal(b.length, 2);
+  // cung đầu: điểm cuối (trên tia Oz) bị lùi lại khi có cung kề
+  assert.ok(Math.hypot(a1[2] - b[0][2], a1[3] - b[0][3]) > 0.5);
+});

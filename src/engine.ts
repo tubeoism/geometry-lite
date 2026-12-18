@@ -37,7 +37,8 @@ export type TextItem =
   | { k: "seg"; a: Vec; b: Vec; text: string; poly?: Vec[] }
   | { k: "pt"; p: Vec; text: string }
   | { k: "fixed"; p: Vec; text: string; dir: string; italic: boolean }
-  | { k: "angle"; a: Vec; b: Vec; c: Vec; text: string };
+  | { k: "angle"; a: Vec; b: Vec; c: Vec; text: string }
+  | { k: "center"; p: Vec; text: string };
 
 export type PointInfo = { name: string; p: Vec; line: number; label: boolean; dot: boolean; dir?: string };
 
@@ -251,6 +252,87 @@ export function evaluate(plan: Plan): Scene {
     }
     if (ring.length < 3) a.err("vùng tô dạng đa giác cần ít nhất 3 điểm");
     return ring;
+  };
+
+
+  /** Đọc "meet C D" hoặc "meet circle c [1|2]": giao của đường đi qua p theo hướng d. ray: chỉ lấy phía trước p. */
+  const meetAlong = (a: Args, p: Vec, d: Vec, ray: boolean): Vec => {
+    a.expectKw("meet");
+    if (a.kw("circle")) {
+      const c = getCircle(a);
+      const idx = a.optNum() ?? 1;
+      if (idx !== 1 && idx !== 2) a.err("chỉ số giao điểm phải là 1 hoặc 2");
+      const dd = dot(d, d);
+      const tol = 1e-9 * Math.max(1, c.r);
+      const sol = intersectLineCircle(p, d, c.c, c.r)
+        .map((q) => ({ q, t: dot(sub(q, p), d) / dd }))
+        .filter((s) => Math.abs(s.t) * Math.sqrt(dd) > tol && (!ray || s.t > 0));
+      if (sol.length === 0) a.err(ray ? "tia không cắt đường tròn (ngoài điểm gốc)" : "đường thẳng không cắt đường tròn");
+      return sol[Math.min(idx - 1, sol.length - 1)].q;
+    }
+    const [, q1] = pid(a); const [, q2] = pid(a);
+    const x = wrap(a, () => intersectLines(p, d, q1, sub(q2, q1)));
+    if (ray && dot(sub(x, p), d) < -1e-9) a.err("tia không cắt đường thẳng đó (giao điểm nằm phía sau gốc tia)");
+    return x;
+  };
+
+  /** Phép biến hình: reflect over O | reflect over B C | rotate around O angle d | dilate from O ratio k | translate by M N. */
+  type Xf = { inputs: string[]; only2d: boolean; f: (p: Vec3) => Vec3 };
+  const readXf = (a: Args, kind: string): Xf => {
+    if (kind === "reflect") {
+      a.expectKw("over");
+      const [nb] = pid(a, "tâm hoặc điểm thứ nhất của trục đối xứng");
+      const nx = a.peekId();
+      if (nx && pts.has(nx)) {
+        const [nc] = pid(a);
+        const B = getP(a, nb), C = getP(a, nc);
+        if (dist(B, C) < EPS) a.err("hai điểm xác định trục đối xứng trùng nhau");
+        return { inputs: [nb, nc], only2d: true, f: (p) => { const q = v(p.x, p.y), H = foot(q, B, C); return v3(2 * H.x - q.x, 2 * H.y - q.y, 0); } };
+      }
+      const O = as3(nb);
+      return { inputs: [nb], only2d: false, f: (p) => sub3(mul3(O, 2), p) };
+    }
+    if (kind === "rotate") {
+      a.expectKw("around"); const [no, O] = pid(a, "tâm quay");
+      a.expectKw("angle"); const t = (a.num("góc quay (độ)") * Math.PI) / 180;
+      return { inputs: [no], only2d: true, f: (p) => { const q = rotateAround(v(p.x, p.y), O, t); return v3(q.x, q.y, 0); } };
+    }
+    if (kind === "dilate") {
+      a.expectKw("from"); const [no] = pid(a, "tâm vị tự");
+      a.expectKw("ratio"); const k = a.num("tỉ số vị tự");
+      if (Math.abs(k) < 1e-12) a.err("tỉ số vị tự phải khác 0");
+      const O = as3(no);
+      return { inputs: [no], only2d: false, f: (p) => add3(O, mul3(sub3(p, O), k)) };
+    }
+    if (kind === "translate") {
+      a.expectKw("by"); const [n1] = pid(a, "điểm đầu vectơ"); const [n2] = pid(a, "điểm cuối vectơ");
+      const u = sub3(as3(n2), as3(n1));
+      return { inputs: [n1, n2], only2d: false, f: (p) => add3(p, u) };
+    }
+    a.err(`không có phép biến hình "${kind}"; dùng reflect, rotate, dilate hoặc translate`);
+  };
+  /** Ghi ảnh của điểm src qua phép biến hình. */
+  const defImage = (a: Args, name: string, src: string, xf: Xf): void => {
+    const ins = [src, ...xf.inputs];
+    const any3 = ins.some((n) => pts3.has(n));
+    if (any3 && xf.only2d) a.err("phép biến hình này chỉ dùng cho hình phẳng");
+    defAuto(a, name, ins, xf.f(as3(src)));
+  };
+  /** Viết số kiểu Việt Nam: dấu phẩy thập phân, dấu trừ dài. */
+  const fmtVN = (x: number, digits: number): string => {
+    const r = Math.round(x * 10 ** digits) / 10 ** digits;
+    return (Object.is(r, -0) ? 0 : r).toString().replace(".", ",").replace("-", "−");
+  };
+  /** Đọc tuỳ chọn ghi số đo: unit "cm", digits n, prefix "S = ". */
+  const readMeasureOpts = (a: Args): { unit: string; digits?: number; prefix: string } => {
+    const o: { unit: string; digits?: number; prefix: string } = { unit: "", prefix: "" };
+    for (;;) {
+      if (a.kw("unit")) o.unit = a.str("đơn vị");
+      else if (a.kw("digits")) { o.digits = a.num("số chữ số thập phân"); if (!Number.isInteger(o.digits) || o.digits! < 0 || o.digits! > 6) a.err("số chữ số thập phân là số nguyên từ 0 đến 6"); }
+      else if (a.kw("prefix")) o.prefix = a.str("chữ đứng trước số");
+      else break;
+    }
+    return o;
   };
 
   for (const st of plan.statements) {
@@ -473,29 +555,194 @@ export function evaluate(plan: Plan): Scene {
         defPoint(a, n, sol[Math.min(idx - 1, sol.length - 1)]);
         break;
       }
-      case "reflect": {
-        // P = reflect A over O (đối xứng tâm) | P = reflect A over B C (đối xứng trục)
+      case "reflect": case "rotate": case "dilate": case "translate": {
+        // X = reflect A over O | reflect A over B C | rotate A around O angle d | dilate A from O ratio k | translate A by M N
         const n = needName();
-        const [na] = pid(a); a.expectKw("over");
-        const [nb] = pid(a);
-        if (a.more()) {
-          const [nc] = pid(a); a.done();
-          if (is3([na, nb, nc])) a.err('"reflect ... over B C" chỉ dùng cho hình phẳng');
-          const A = getP(a, na), H = wrap(a, () => foot(A, getP(a, nb), getP(a, nc)));
-          defPoint(a, n, sub(mul(H, 2), A));
-        } else {
-          a.done();
-          defAuto(a, n, [na, nb], sub3(mul3(as3(nb), 2), as3(na)));
+        const [na] = pid(a);
+        const xf = readXf(a, st.cmd);
+        a.done();
+        defImage(a, n, na, xf);
+        break;
+      }
+      case "map": {
+        // map A B C to A' B' C' <phép biến hình> [nodraw] [dashed|thick]: ảnh của cả hình
+        noName();
+        const src: string[] = [];
+        while (a.more() && a.peekId()?.toLowerCase() !== "to") { src.push(pid(a)[0]); a.skipComma(); }
+        a.expectKw("to");
+        const dst: string[] = [];
+        for (let i = 0; i < src.length; i++) { dst.push(a.id("tên điểm ảnh")); a.skipComma(); }
+        if (src.length === 0) a.err('"map" cần ít nhất một điểm');
+        const kind = a.id("phép biến hình (reflect, rotate, dilate, translate)").toLowerCase();
+        const xf = readXf(a, kind);
+        const nodraw = a.kw("nodraw");
+        const style = lineStyle(a);
+        a.done();
+        src.forEach((s, i) => defImage(a, dst[i], s, xf));
+        if (!nodraw && dst.length >= 2) {
+          if (is3(dst)) draw3(dst.map((m) => pts3.get(m)!), style, dst.length >= 3);
+          else if (dst.length >= 3) addPolygon(dst, style);
+          else scene.prims.push({ k: "poly", pts: dst.map((m) => getP(a, m)), closed: false, style });
         }
         break;
       }
-      case "rotate": {
-        // P = rotate A around O angle d (độ, dương là ngược chiều kim đồng hồ)
+      case "perpbisector": {
+        // perpbisector A B [style]: vẽ đường trung trực; X = perpbisector A B meet C D | meet circle c [1|2]
+        const [, A] = pid(a); const [, B] = pid(a);
+        if (dist(A, B) < EPS) a.err("hai điểm trùng nhau");
+        const M = lerp(A, B, 0.5), d = perpL(sub(B, A));
+        if (name) { const X = meetAlong(a, M, d, false); a.done(); defPoint(a, name, X); break; }
+        const style = lineStyle(a); a.done();
+        scene.prims.push({ k: "line", p: M, d, style });
+        break;
+      }
+      case "anglebisector": {
+        // anglebisector A B C [outer] [style]: tia phân giác trong (hoặc đường phân giác ngoài) của góc ABC
+        // X = anglebisector A B C [outer] meet ...: giao với đường thẳng hoặc đường tròn
+        const [, A] = pid(a); const [, B] = pid(a); const [, C] = pid(a);
+        if (dist(A, B) < EPS || dist(C, B) < EPS) a.err("hai điểm trùng nhau");
+        const outer = a.kw("outer");
+        const u = norm(sub(A, B)), w = norm(sub(C, B));
+        let d = outer ? sub(u, w) : add(u, w);
+        if (len(d) < 1e-9) d = perpL(u);
+        if (name) { const X = meetAlong(a, B, d, !outer); a.done(); defPoint(a, name, X); break; }
+        const style = lineStyle(a); a.done();
+        scene.prims.push({ k: outer ? "line" : "ray", p: B, d, style });
+        break;
+      }
+      case "regular": {
+        // regular A B C D ... [side s [at x y]] [flip] [style]: đa giác đều; không có "side" thì A, B đã có sẵn
+        noName();
+        const KW = new Set(["side", "at", "flip", ...LINE_STYLES]);
+        const ns: string[] = [];
+        while (a.more() && a.peekId() && !KW.has(a.peekId()!.toLowerCase())) { ns.push(a.id("tên đỉnh")); a.skipComma(); }
+        if (ns.length < 3) a.err("đa giác đều cần ít nhất 3 đỉnh");
+        let A: Vec, B: Vec;
+        const hasSide = a.kw("side");
+        if (hasSide) {
+          const s = a.num("độ dài cạnh");
+          if (!(s > 0)) a.err("cạnh phải dương");
+          A = origin(a); B = add(A, v(s, 0));
+        } else {
+          A = getP(a, ns[0]); B = getP(a, ns[1]);
+          if (dist(A, B) < EPS) a.err("hai đỉnh đầu trùng nhau");
+          if (is3([ns[0], ns[1]])) a.err('"regular" chỉ dùng cho hình phẳng; đáy hình chóp dùng "base ... regular"');
+        }
+        const flip = a.kw("flip");
+        const style = lineStyle(a);
+        a.done();
+        const m = ns.length, s = dist(A, B);
+        const left = norm(perpL(sub(B, A)));
+        const O = add(lerp(A, B, 0.5), mul(left, ((flip ? -1 : 1) * s) / (2 * Math.tan(Math.PI / m))));
+        const step = ((flip ? -1 : 1) * 2 * Math.PI) / m;
+        ns.forEach((nm, k) => {
+          if (!hasSide && k < 2) return;
+          defPoint(a, nm, k === 0 ? A : k === 1 ? B : rotateAround(A, O, k * step));
+        });
+        addPolygon(ns, style);
+        break;
+      }
+      case "from": {
+        // C = from A B angle d [length L | ratio k | meet ...]: tia AC hợp với AB góc d độ (dương: ngược chiều kim đồng hồ)
+        // C = from A angle d length L: tia từ A theo hướng d độ (0° là sang phải)
         const n = needName();
-        const [na, A] = pid(a); a.expectKw("around"); const [no, O] = pid(a);
-        a.expectKw("angle"); const d = a.num("góc quay (độ)"); a.done();
-        if (is3([na, no])) a.err('"rotate" chỉ dùng cho hình phẳng');
-        defPoint(a, n, rotateAround(A, O, (d * Math.PI) / 180));
+        const [na, A] = pid(a, "điểm gốc");
+        let base: Vec | undefined;
+        if (a.peekId()?.toLowerCase() !== "angle") { const [nb, B] = pid(a); if (dist(A, B) < EPS) a.err("hai điểm trùng nhau"); if (is3([na, nb])) a.err('"from" chỉ dùng cho hình phẳng'); base = sub(B, A); }
+        a.expectKw("angle"); const t = (a.num("góc (độ)") * Math.PI) / 180;
+        const dir = base ? rotateAround(norm(base), v(0, 0), t) : fromAngle(t, 1);
+        let X: Vec;
+        if (a.peekId()?.toLowerCase() === "meet") X = meetAlong(a, A, dir, true);
+        else if (a.kw("length")) { const L = a.num("độ dài"); if (!(L > 0)) a.err("độ dài phải dương"); X = add(A, mul(dir, L)); }
+        else if (a.kw("ratio")) { if (!base) a.err('"ratio" cần điểm B để lấy độ dài AB'); const k = a.num("tỉ số so với AB"); X = add(A, mul(dir, k * len(base!))); }
+        else if (base) X = add(A, mul(dir, len(base)));
+        else a.err('cần "length L" hoặc "meet ..." sau góc');
+        a.done();
+        defPoint(a, n, X!);
+        break;
+      }
+      case "excenter": {
+        // J = excenter A B C: tâm đường tròn bàng tiếp trong góc A
+        const n = needName();
+        const [na] = pid(a); const [nb] = pid(a); const [nc] = pid(a); a.done();
+        const A = as3(na), B = as3(nb), C = as3(nc);
+        const la = dist3(B, C), lb = dist3(C, A), lc = dist3(A, B);
+        const den = -la + lb + lc;
+        if (Math.abs(den) < EPS) a.err("ba điểm thẳng hàng, không có đường tròn bàng tiếp");
+        defAuto(a, n, [na, nb, nc], mul3(add3(add3(mul3(A, -la), mul3(B, lb)), mul3(C, lc)), 1 / den));
+        break;
+      }
+      case "excircle": {
+        // c = excircle A B C [style]: đường tròn bàng tiếp trong góc A (tiếp xúc cạnh BC)
+        const n = name ?? `_c${++autoId}`;
+        if (circles.has(n) || pts.has(n)) a.err(`tên "${n}" đã được dùng`);
+        const [na, A] = pid(a); const [nb, B] = pid(a); const [nc, C] = pid(a);
+        const style = lineStyle(a);
+        a.done();
+        if (is3([na, nb, nc])) a.err('"excircle" chỉ dùng cho tam giác phẳng');
+        const la = dist(B, C), lb = dist(C, A), lc = dist(A, B);
+        const area = Math.abs(cross(sub(B, A), sub(C, A))) / 2;
+        if (area < EPS) a.err("ba điểm thẳng hàng, không có đường tròn bàng tiếp");
+        const den = -la + lb + lc;
+        const c = v((-la * A.x + lb * B.x + lc * C.x) / den, (-la * A.y + lb * B.y + lc * C.y) / den);
+        const r = (2 * area) / den;
+        circles.set(n, { c, r, line: st.line });
+        scene.prims.push({ k: "circle", c, r, style });
+        break;
+      }
+      case "arcthrough": {
+        // arcthrough A B C [style]: cung tròn từ A qua B đến C
+        noName();
+        const [na, A] = pid(a); const [nb, B] = pid(a); const [nc, C] = pid(a);
+        const style = lineStyle(a);
+        a.done();
+        if (is3([na, nb, nc])) a.err('"arcthrough" chỉ dùng cho hình phẳng');
+        const O3 = wrap(a, () => circumcenter3(v3(A.x, A.y, 0), v3(B.x, B.y, 0), v3(C.x, C.y, 0)));
+        const O = v(O3.x, O3.y), r = dist(O, A);
+        const aA = angleOf(sub(A, O)), aB = angleOf(sub(B, O)), aC = angleOf(sub(C, O));
+        const spanC = ccwSpan(aA, aC), spanB = ccwSpan(aA, aB);
+        if (spanB < spanC) scene.prims.push({ k: "arc", c: O, r, a0: aA, span: spanC, style });
+        else scene.prims.push({ k: "arc", c: O, r, a0: aC, span: 2 * Math.PI - spanC, style });
+        break;
+      }
+      case "measure": {
+        // measure A B | measure angle A B C | measure area A B C ... | measure perimeter A B C ... [unit "cm"] [digits n] [prefix "S = "]
+        noName();
+        const w = a.peekId()?.toLowerCase();
+        if ((w === "angle" || w === "area" || w === "perimeter") && !pts.has(a.peekId()!)) {
+          a.i++;
+          if (w === "angle") {
+            const [n1, p1] = pid(a); const [n2, p2] = pid(a); const [n3, p3] = pid(a);
+            const o = readMeasureOpts(a); a.done();
+            const B = as3(n2), u = sub3(as3(n1), B), q = sub3(as3(n3), B);
+            if (len3(u) < EPS || len3(q) < EPS) a.err("hai điểm trùng nhau");
+            const deg = (Math.acos(Math.max(-1, Math.min(1, dot3(u, q) / (len3(u) * len3(q))))) * 180) / Math.PI;
+            scene.texts.push({ k: "angle", a: p1, b: p2, c: p3, text: `${o.prefix}${fmtVN(deg, o.digits ?? 0)}°` });
+            break;
+          }
+          const ns: string[] = [];
+          while (a.more() && a.peekId() && !["unit", "digits", "prefix"].includes(a.peekId()!.toLowerCase())) { ns.push(pid(a)[0]); a.skipComma(); }
+          if (ns.length < 3) a.err("cần ít nhất 3 đỉnh");
+          const o = readMeasureOpts(a); a.done();
+          const P3 = ns.map(as3);
+          let val: number;
+          if (w === "area") {
+            let s3 = v3(0, 0, 0);
+            for (let i = 0; i < P3.length; i++) s3 = add3(s3, cross3(P3[i], P3[(i + 1) % P3.length]));
+            val = len3(s3) / 2;
+          } else {
+            val = 0;
+            for (let i = 0; i < P3.length; i++) val += dist3(P3[i], P3[(i + 1) % P3.length]);
+          }
+          const unit = o.unit ? ` ${o.unit}${w === "area" ? "²" : ""}` : "";
+          scene.texts.push({ k: "center", p: centroid(ns.map((m) => getP(a, m))), text: `${o.prefix}${fmtVN(val, o.digits ?? 2)}${unit}` });
+          break;
+        }
+        const [n1, p1] = pid(a); const [n2, p2] = pid(a);
+        const o = readMeasureOpts(a); a.done();
+        const L = dist3(as3(n1), as3(n2));
+        const poly = scene.polygons.find((pg) => isEdge(pg.pts, p1, p2));
+        scene.texts.push({ k: "seg", a: p1, b: p2, text: `${o.prefix}${fmtVN(L, o.digits ?? 2)}${o.unit ? ` ${o.unit}` : ""}`, poly: poly?.pts });
         break;
       }
       case "commontangent": {
@@ -672,7 +919,7 @@ export function evaluate(plan: Plan): Scene {
       // ---------- kiểm tra số học ----------
       case "check": {
         noName();
-        scene.checks.push(runCheck(a, pid, getCircle, as3));
+        scene.checks.push(runCheck(a, pid, getCircle, as3, (n) => circles.has(n)));
         break;
       }
 
@@ -1102,8 +1349,9 @@ function runCheck(
   pid: (a: Args, what?: string) => [string, Vec],
   getCircle: (a: Args) => Circle,
   as3: (n: string) => Vec3,
+  isCircle: (n: string) => boolean,
 ): CheckResult {
-  const kind = a.id("loại kiểm tra (collinear, parallel, perp, equal, angle, equalangle, concyclic, oncircle, coplanar, perpplane, parallelplane)").toLowerCase();
+  const kind = a.id("loại kiểm tra (collinear, parallel, perp, equal, angle, equalangle, concyclic, oncircle, concurrent, congruent, similar, tangent, coplanar, perpplane, parallelplane)").toLowerCase();
   const P = (): Vec3 => as3(pid(a)[0]);
   const tol = 1e-6;
   let ok = false;
@@ -1156,6 +1404,53 @@ function runCheck(
     const R = dist3(O, p);
     const val = Math.abs(dist3(O, w) - R) / Math.max(1, R);
     ok = val < tol; detail = `độ lệch ${val.toExponential(2)}`;
+  } else if (kind === "concurrent") {
+    // check concurrent A B C D E F: ba đường thẳng AB, CD, EF đồng quy (hình phẳng)
+    const ps = [P(), P(), P(), P(), P(), P()]; a.done();
+    if (ps.some((q) => Math.abs(q.z) > 1e-12)) a.err('"check concurrent" chỉ dùng cho hình phẳng');
+    const q = ps.map((w) => v(w.x, w.y));
+    for (let i = 0; i < 6; i += 2) if (dist(q[i], q[i + 1]) < 1e-12) a.err("hai điểm trùng nhau");
+    const d1 = sub(q[1], q[0]), d2 = sub(q[3], q[2]), d3 = sub(q[5], q[4]);
+    if (Math.abs(cross(norm(d1), norm(d2))) < 1e-9) {
+      ok = false; detail = "hai đường thẳng đầu song song";
+    } else {
+      const X = intersectLines(q[0], d1, q[2], d2);
+      const val = Math.abs(cross(norm(d3), sub(X, q[4]))) / Math.max(1, dist(X, q[4]));
+      ok = val < tol; detail = `độ lệch ${val.toExponential(2)}`;
+    }
+  } else if (kind === "congruent" || kind === "similar") {
+    // check congruent|similar A B C D E F: tam giác ABC bằng (đồng dạng với) tam giác DEF theo đúng thứ tự đỉnh
+    const A = P(), B = P(), C = P(), D = P(), E = P(), F = P(); a.done();
+    const s1 = [dist3(A, B), dist3(B, C), dist3(C, A)], s2 = [dist3(D, E), dist3(E, F), dist3(F, D)];
+    if (s2.some((x) => x < 1e-12)) a.err("hai điểm trùng nhau");
+    const area = (p: Vec3, q: Vec3, r: Vec3): number => len3(cross3(sub3(q, p), sub3(r, p)));
+    if (area(A, B, C) < 1e-12 || area(D, E, F) < 1e-12) a.err("ba điểm thẳng hàng, không phải tam giác");
+    const ks = s1.map((x, i) => x / s2[i]);
+    if (kind === "congruent") {
+      const val = Math.max(...s1.map((x, i) => Math.abs(x - s2[i]) / Math.max(1, x)));
+      ok = val < tol; detail = `cạnh ${s1.map(fmt).join(", ")} và ${s2.map(fmt).join(", ")}`;
+    } else {
+      const val = (Math.max(...ks) - Math.min(...ks)) / Math.max(1, ks[0]);
+      ok = val < tol; detail = `tỉ số ${ks.map(fmt).join(", ")}`;
+    }
+  } else if (kind === "tangent") {
+    // check tangent A B c: đường thẳng AB tiếp xúc đường tròn c; check tangent c d: hai đường tròn tiếp xúc
+    const first = a.peekId();
+    if (first && isCircle(first)) {
+      const c1 = getCircle(a), c2 = getCircle(a); a.done();
+      const d = dist(c1.c, c2.c);
+      const val = Math.min(Math.abs(d - (c1.r + c2.r)), Math.abs(d - Math.abs(c1.r - c2.r))) / Math.max(1, c1.r + c2.r);
+      ok = val < tol && d > 1e-12;
+      detail = ok ? (Math.abs(d - (c1.r + c2.r)) < Math.abs(d - Math.abs(c1.r - c2.r)) ? "tiếp xúc ngoài" : "tiếp xúc trong") : `độ lệch ${val.toExponential(2)}`;
+    } else {
+      const p = P(), q = P(); const c = getCircle(a); a.done();
+      if (Math.abs(p.z) > 1e-12 || Math.abs(q.z) > 1e-12) a.err('"check tangent" chỉ dùng cho hình phẳng');
+      const A = v(p.x, p.y), B = v(q.x, q.y);
+      if (dist(A, B) < 1e-12) a.err("hai điểm trùng nhau");
+      const dd = Math.abs(cross(norm(sub(B, A)), sub(c.c, A)));
+      const val = Math.abs(dd - c.r) / Math.max(1, c.r);
+      ok = val < tol; detail = `khoảng cách từ tâm ${fmt(dd)}, bán kính ${fmt(c.r)}`;
+    }
   } else if (kind === "oncircle") {
     const [, p] = pid(a); const c = getCircle(a); a.done();
     const val = Math.abs(dist(p, c.c) - c.r);

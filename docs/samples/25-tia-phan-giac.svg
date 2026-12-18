@@ -2,8 +2,8 @@
 <path d="M0,234.74L238.36,234.74" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M0,234.74L41.39,0" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M0,234.74L182.6,81.52" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M15.2,234.74A15.2,15.2 0 0 0 11.64,224.97" stroke="#000" stroke-width="1" fill="none"/>
-<path d="M11.64,224.97A15.2,15.2 0 0 0 2.64,219.77" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M15.2,234.74A15.2,15.2 0 0 0 13.09,227.01" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M9.89,223.2A15.2,15.2 0 0 0 2.64,219.77" stroke="#000" stroke-width="1" fill="none"/>
 <text x="-8.2" y="248.38" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">O</text>
 <text x="245.8" y="240.18" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">x</text>
 <text x="41.39" y="-4.32" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">y</text>

@@ -178,10 +178,20 @@ export function render(scene: Scene): RenderResult {
     } else {
       const b = S(mk.b), u = norm(sub(S(mk.a), b)), w = norm(sub(S(mk.c), b));
       const sweep = cross(u, w) > 0 ? 1 : 0;
+      // Hai góc kề nhau (chung đỉnh, chung một cạnh) được đánh dấu: chừa khe nhỏ ở cạnh chung để hai cung không liền nhau
+      const shared = (dir: Vec): boolean => scene.marks.some((o) => o !== mk && o.k === "angle" && dist(S(o.b), b) < 0.5 &&
+        [norm(sub(S(o.a), b)), norm(sub(S(o.c), b))].some((e) => dot(e, dir) > 1 - 1e-6));
+      const turn = (from: Vec, to: Vec, g: number): Vec => {
+        const t = sub(to, mul(from, dot(from, to)));
+        if (len(t) < 1e-9) return from;
+        return add(mul(from, Math.cos(g)), mul(norm(t), Math.sin(g)));
+      };
+      const gu = shared(u), gw = shared(w);
       const parts: string[] = [];
       for (let k = 0; k < mk.n; k++) {
         const r = 0.95 * fontPx + k * 3;
-        const p = add(b, mul(u, r)), q = add(b, mul(w, r));
+        const g = 2.5 / r;
+        const p = add(b, mul(gu ? turn(u, w, g) : u, r)), q = add(b, mul(gw ? turn(w, u, g) : w, r));
         parts.push(`M${f(p.x)},${f(p.y)}A${f(r)},${f(r)} 0 0 ${sweep} ${f(q.x)},${f(q.y)}`);
       }
       marks.push(`<path d="${parts.join("")}" stroke="#000" stroke-width="1" fill="none"/>`);
@@ -274,6 +284,8 @@ export function render(scene: Scene): RenderResult {
     }
     placeText(pick.c, t.text, t.italic);
   }
+  // Nhãn đặt đúng tại một điểm (số đo diện tích, chu vi ở giữa hình)
+  for (const t of scene.texts.filter((x): x is Extract<TextItem, { k: "center" }> => x.k === "center")) placeText(S(t.p), t.text, false);
   // Số đo góc: đặt trên tia phân giác, ngoài cung đánh dấu
   for (const t of scene.texts.filter((x): x is Extract<TextItem, { k: "angle" }> => x.k === "angle")) {
     const b = S(t.b), u = norm(sub(S(t.a), b)), w2 = norm(sub(S(t.c), b));

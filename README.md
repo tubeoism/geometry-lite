@@ -2,10 +2,10 @@
 
 Thư viện vẽ hình học phẳng và hình không gian phục vụ ra đề Toán. Anh mô tả hình bằng vài dòng chữ, thư viện tính toạ độ và xuất ra hình SVG đúng kích thước in (đơn vị cm), nét đen trắng, chữ Times, sẵn sàng chèn vào đề.
 
-Bản 0.4 có ba nhóm hình:
+Bản 0.5 có ba nhóm hình:
 
 - **Hình lớp 5:** hình chữ nhật, hình vuông, tam giác, hình thang, hình bình hành, hình tròn, nửa hình tròn, quạt tròn, lưới ô vuông, phần tô và phần gạch chéo.
-- **Hình lớp 6 đến 9:** tia, góc và số đo góc, tia phân giác, tam giác cân, đối xứng tâm và đối xứng trục, phép quay, định lý Ta-lét, góc nội tiếp, góc ở tâm, tứ giác nội tiếp, góc tạo bởi tiếp tuyến và dây, hai đường tròn cắt nhau hoặc tiếp xúc, tiếp tuyến chung, hệ thức lượng trong tam giác vuông.
+- **Hình lớp 6 đến 9:** tia, góc và số đo góc, tia phân giác, tam giác cân, đối xứng tâm và đối xứng trục, phép quay, định lý Ta-lét, góc nội tiếp, góc ở tâm, tứ giác nội tiếp, góc tạo bởi tiếp tuyến và dây, hai đường tròn cắt nhau hoặc tiếp xúc, tiếp tuyến chung, hệ thức lượng trong tam giác vuông; đường trung trực, đa giác đều, phép vị tự, tịnh tiến và biến hình cả tam giác, đường tròn bàng tiếp.
 - **Hình THPT:** trực tâm, trọng tâm, tâm đường tròn ngoại tiếp và nội tiếp, phân giác, tiếp tuyến, vectơ, hệ trục Oxy, elip, hypebol, parabol; hình chóp, lăng trụ, hình hộp, hình nón, hình trụ, mặt cầu, thiết diện. Cạnh khuất của hình không gian tự vẽ nét đứt.
 
 | | | |
@@ -13,15 +13,17 @@ Bản 0.4 có ba nhóm hình:
 | ![](docs/samples/01-hcn-trung-diem.svg) | ![](docs/samples/03-hinh-thang-vuong.svg) | ![](docs/samples/05-hinh-vuong-quat.svg) |
 | ![](docs/samples/06-hinh-tron-hinh-vuong-noi-tiep.svg) | ![](docs/samples/07-luoi-o-vuong.svg) | ![](docs/samples/10-duong-trung-binh.svg) |
 | ![](docs/samples/29-goc-noi-tiep.svg) | ![](docs/samples/33-tiep-tuyen-chung.svg) | ![](docs/samples/27-doi-xung-tam.svg) |
+| ![](docs/samples/38-vi-tu-dong-dang.svg) | ![](docs/samples/40-duong-tron-bang-tiep.svg) | ![](docs/samples/42-ghi-so-do.svg) |
 | ![](docs/samples/11-tam-giac-duong-thang-euler.svg) | ![](docs/samples/15-elip.svg) | ![](docs/samples/13-tiep-tuyen.svg) |
 | ![](docs/samples/18-chop-tu-giac-deu.svg) | ![](docs/samples/21-hinh-hop-thiet-dien.svg) | ![](docs/samples/22-hinh-non.svg) |
 
 ## Đặc điểm
 
 - **Mô tả bằng văn bản, vẽ theo quan hệ.** Điểm M là trung điểm BC thì luôn nằm giữa BC; đổi kích thước hình chữ nhật, mọi điểm dựng theo nó tự đi theo.
-- **Kiểm tra số liệu.** Lệnh `check` xác nhận ba điểm thẳng hàng, hai đường song song, vuông góc, hai đoạn bằng nhau, số đo góc, hai góc bằng nhau, điểm nằm trên đường tròn, bốn điểm cùng thuộc một đường tròn; trong không gian còn kiểm tra bốn điểm đồng phẳng, đường thẳng vuông góc hoặc song song với mặt phẳng. Đề sai số liệu sẽ bị phát hiện trước khi in.
+- **Kiểm tra số liệu.** Lệnh `check` xác nhận ba điểm thẳng hàng, hai đường song song, vuông góc, hai đoạn bằng nhau, số đo góc, hai góc bằng nhau, điểm nằm trên đường tròn, bốn điểm cùng thuộc một đường tròn, ba đường đồng quy, hai tam giác bằng nhau hoặc đồng dạng, đường thẳng hay đường tròn tiếp xúc với đường tròn; trong không gian còn kiểm tra bốn điểm đồng phẳng, đường thẳng vuông góc hoặc song song với mặt phẳng. Đề sai số liệu sẽ bị phát hiện trước khi in.
 - **Báo lỗi theo dòng, bằng tiếng Việt.** Ví dụ: `Dòng 3: không có điểm "Z"`.
 - **Tự đặt nhãn.** Tên điểm và nhãn độ dài được đặt tránh nét vẽ và tránh nhau. Tên như `F1` được viết thành F₁.
+- **Tự ghi số đo.** Lệnh `measure` tính độ dài, số đo góc, diện tích, chu vi và ghi vào hình theo cách viết Việt Nam (dấu phẩy thập phân), tiện cho hình ở phần đáp án.
 - **Tự vẽ nét khuất.** Hình không gian được chiếu song song theo kiểu sách giáo khoa; cạnh nào bị mặt khác che thì tự chuyển nét đứt.
 - **Xuất SVG và PNG 300 dpi.** PNG ghi sẵn độ phân giải nên Word chèn vào đúng kích thước cm.
 - **Gọn nhẹ.** Chỉ cần Node.js 22.18 trở lên; mã TypeScript chạy trực tiếp, không cần biên dịch. Gói ngoài duy nhất là `@resvg/resvg-js`, chỉ dùng khi xuất PNG.
@@ -125,6 +127,26 @@ Mỗi lệnh một dòng, hoặc nhiều lệnh trên một dòng cách nhau b�
 | `D = rotate A around O angle d` | Quay A quanh O một góc d độ (dương là ngược chiều kim đồng hồ) |
 | `commontangent c d outer \| inner [1 \| 2] T U` | Tiếp tuyến chung ngoài hoặc trong của hai đường tròn; T thuộc c, U thuộc d |
 
+### Đường trung trực, phân giác, đa giác đều, biến hình
+
+| Lệnh | Ý nghĩa |
+| --- | --- |
+| `perpbisector A B [dashed]` | Vẽ đường trung trực của AB |
+| `E = perpbisector A B meet C D` | Giao của đường trung trực AB với đường thẳng CD (hoặc `meet circle c [1 \| 2]`) |
+| `anglebisector A B C [dashed]` | Vẽ tia phân giác của góc ABC |
+| `anglebisector A B C outer` | Vẽ đường phân giác ngoài tại B |
+| `D = anglebisector A B C [outer] meet P Q` | Giao của phân giác với đường thẳng PQ (hoặc `meet circle c [1 \| 2]`) |
+| `regular A B C D E side s [at x y]` | Đa giác đều cạnh s, AB nằm ngang ở dưới, các đỉnh đi ngược chiều kim đồng hồ |
+| `regular A B E [flip]` | Đa giác đều dựng trên cạnh AB đã có, nằm bên trái hướng A→B; `flip` lật sang bên phải |
+| `C = from A B angle d length L` | Điểm C sao cho góc BAC = d độ (dương là ngược chiều kim đồng hồ) và AC = L; bỏ `length` thì AC = AB, `ratio k` thì AC = k × AB |
+| `C = from A angle d length L` | Điểm cách A một đoạn L theo hướng d độ (0° là sang phải) |
+| `M = from A B angle d meet P Q` | Tia từ A hợp với AB góc d độ, cắt đường thẳng PQ tại M (hoặc `meet circle c [1 \| 2]`) |
+| `P = dilate A from O ratio k` | Ảnh của A qua phép vị tự tâm O tỉ số k (k âm, phân số đều được) |
+| `P = translate A by M N` | Ảnh của A qua phép tịnh tiến theo vectơ MN |
+| `map A B C to A' B' C' PHÉP [nodraw] [dashed]` | Ảnh của cả hình qua một phép biến hình và vẽ luôn hình ảnh; `nodraw` để không vẽ |
+
+`PHÉP` là một trong: `reflect over O`, `reflect over P Q`, `rotate around O angle d`, `dilate from O ratio k`, `translate by M N`. Vị tự, tịnh tiến và đối xứng tâm dùng được cả cho điểm không gian.
+
 ### Nét vẽ, tô màu
 
 | Lệnh | Ý nghĩa |
@@ -145,6 +167,8 @@ Mỗi lệnh một dòng, hoặc nhiều lệnh trên một dòng cách nhau b�
 | `O = circumcenter A B C`, `I = incenter A B C` | Tâm đường tròn ngoại tiếp, nội tiếp |
 | `G = centroid A B C` | Trọng tâm |
 | `c = circumcircle A B C`, `c = incircle A B C` | Vẽ đường tròn ngoại tiếp, nội tiếp |
+| `J = excenter A B C`, `c = excircle A B C` | Tâm và đường tròn bàng tiếp trong góc A |
+| `arcthrough A B C` | Cung tròn đi từ A qua B đến C |
 | `D = bisector A B C` | Phân giác trong góc ABC cắt AC tại D |
 | `T = tangent P c [1 \| 2]` | Tiếp điểm của tiếp tuyến kẻ từ P tới đường tròn c |
 | `tangent A c` | Vẽ tiếp tuyến tại điểm A thuộc đường tròn c |
@@ -183,10 +207,14 @@ Các lệnh `midpoint`, `on`, `foot`, `intersect`, `center`, `seg`, `path`, `pol
 | `label A B "12 cm"` | Ghi độ dài bên cạnh đoạn AB, tự chọn phía ngoài hình |
 | `label A "text"` | Ghi chữ cạnh điểm A |
 | `label angle A B C "60°"` | Ghi số đo hoặc tên góc vào trong góc ABC |
+| `measure A B [unit "cm"] [digits n]` | Tự tính và ghi độ dài AB (mặc định 2 chữ số thập phân) |
+| `measure angle A B C [digits n]` | Tự tính và ghi số đo góc ABC (mặc định làm tròn đến độ) |
+| `measure area A B C ... [unit "cm"] [prefix "S = "]` | Tự tính diện tích đa giác, ghi ở giữa hình |
+| `measure perimeter A B C ... [unit "cm"]` | Tự tính chu vi đa giác, ghi ở giữa hình |
 | `mark right A B C` | Ký hiệu góc vuông tại B |
 | `mark right B` | Ký hiệu góc vuông tại đỉnh B của đa giác đã vẽ |
 | `mark equal A B, C D [n]` | Gạch bằng nhau (n = 1 đến 4 gạch) |
-| `mark angle A B C [n]` | Cung đánh dấu góc tại B (n = 1 đến 3 cung) |
+| `mark angle A B C [n]` | Cung đánh dấu góc tại B (n = 1 đến 3 cung); hai góc kề cùng được đánh dấu thì có khe nhỏ ở cạnh chung |
 | `dot A`, `hide A`, `show A` | Chấm đậm tại điểm, ẩn tên, hiện tên |
 | `labelpos A ne` | Đặt tên điểm theo hướng n, ne, e, se, s, sw, w, nw |
 
@@ -209,13 +237,18 @@ Các lệnh `midpoint`, `on`, `foot`, `intersect`, `center`, `seg`, `path`, `pol
 | `check equalangle A B C D E F` | Góc ABC bằng góc DEF |
 | `check concyclic A B C D` | Bốn điểm cùng nằm trên một đường tròn |
 | `check oncircle A c` | A nằm trên đường tròn c |
+| `check concurrent A B C D E F` | Ba đường thẳng AB, CD, EF đồng quy |
+| `check congruent A B C D E F` | Tam giác ABC bằng tam giác DEF (đúng thứ tự đỉnh) |
+| `check similar A B C D E F` | Tam giác ABC đồng dạng với tam giác DEF (đúng thứ tự đỉnh) |
+| `check tangent A B c` | Đường thẳng AB tiếp xúc với đường tròn c |
+| `check tangent c d` | Hai đường tròn tiếp xúc (ghi rõ tiếp xúc trong hay ngoài) |
 | `check coplanar A B C D` | Bốn điểm đồng phẳng |
 | `check perpplane A B M N P` | Đường thẳng AB vuông góc với mặt phẳng (MNP) |
 | `check parallelplane A B M N P` | Đường thẳng AB song song (hoặc nằm trong) mặt phẳng (MNP) |
 
 ## Hình mẫu
 
-Thư mục [examples](examples) có 10 bài lớp 5, 14 bài THPT và 10 bài lớp 6 đến 9, hình đã vẽ nằm ở [docs/samples](docs/samples):
+Thư mục [examples](examples) có 10 bài lớp 5, 14 bài THPT và 18 bài lớp 6 đến 9, hình đã vẽ nằm ở [docs/samples](docs/samples):
 
 | File | Nội dung |
 | --- | --- |
@@ -253,6 +286,14 @@ Thư mục [examples](examples) có 10 bài lớp 5, 14 bài THPT và 10 bài l�
 | `32-hai-duong-tron-cat-nhau` | Lớp 9: hai đường tròn cắt nhau, đường nối tâm |
 | `33-tiep-tuyen-chung` | Lớp 9: hai đường tròn tiếp xúc ngoài, tiếp tuyến chung |
 | `34-he-thuc-luong` | Lớp 9: hệ thức lượng trong tam giác vuông |
+| `35-duong-trung-truc` | Lớp 7: đường trung trực của đoạn thẳng |
+| `36-da-giac-deu` | Lớp 7: tam giác đều dựng ra ngoài hình vuông |
+| `37-diem-theo-goc` | Lớp 6: góc cho trước số đo, điểm trên tia theo độ dài |
+| `38-vi-tu-dong-dang` | Lớp 8 và lớp 11: phép vị tự, hai tam giác đồng dạng |
+| `39-doi-xung-truc` | Lớp 8: tam giác đối xứng qua một đường thẳng |
+| `40-duong-tron-bang-tiep` | Lớp 9: đường tròn bàng tiếp, phân giác trong và ngoài đồng quy |
+| `41-hai-duong-tron-tiep-xuc` | Lớp 9: hai đường tròn tiếp xúc ngoài, tiếp tuyến chung trong và ngoài |
+| `42-ghi-so-do` | Hình đáp án: máy tự ghi độ dài, góc, diện tích |
 
 ## Kiểm thử
 
