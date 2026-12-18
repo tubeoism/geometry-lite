@@ -60,8 +60,35 @@ export function render(scene: Scene): RenderResult {
   // 2) Tỉ lệ: phần hình chiếm bề rộng đặt trước, trừ lề cho nhãn
   const pad = 2 * fontPx;
   const target = scene.settings.widthCm * PX_PER_CM - 2 * pad;
-  let s = target / gw;
-  if (gh * s > target * 1.3) s = (target * 1.3) / gh; // hình quá cao thì thu lại
+  let s0 = target / gw;
+  const sMax = (target * 1.3) / gh; // hình quá cao thì thu lại
+  if (s0 > sMax) s0 = sMax;
+
+  // Độ rộng ra phải đúng `width`: nhãn làm khung nhìn rộng thêm, nên dò lại tỉ lệ vài lần
+  // rồi bù phần lẻ bằng lề trắng hai bên (hình quá cao thì lề trắng rộng hơn).
+  const want = scene.settings.widthCm * PX_PER_CM;
+  let r = build(s0);
+  for (let i = 0; i < 8; i++) {
+    const W = r.vb.x1 - r.vb.x0;
+    if (Math.abs(W - want) < 0.3) break;
+    const geoW = gw * s0;
+    let ns = s0 * Math.max(0.2, (geoW + (want - W)) / geoW);
+    if (ns > sMax) ns = sMax;
+    if (Math.abs(ns - s0) < 1e-9) break;
+    s0 = ns;
+    r = build(s0);
+  }
+  let vb = r.vb;
+  const W0 = vb.x1 - vb.x0;
+  if (W0 < want) vb = { ...vb, x0: vb.x0 - (want - W0) / 2, x1: vb.x1 + (want - W0) / 2 };
+  const W = vb.x1 - vb.x0, H = vb.y1 - vb.y0;
+  const widthCm = W / PX_PER_CM, heightCm = H / PX_PER_CM;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${f(widthCm)}cm" height="${f(heightCm)}cm" ` +
+    `viewBox="${f(vb.x0)} ${f(vb.y0)} ${f(W)} ${f(H)}">\n` + r.content + `\n</svg>\n`;
+  return { svg, widthCm, heightCm };
+
+  function build(s: number): { vb: Box; content: string } {
   const S = (p: Vec): Vec => v((p.x - minX) * s, (maxY - p.y) * s);
   const geoBox: Box = { x0: 0, y0: 0, x1: gw * s, y1: gh * s };
   const clipBox: Box = expand(geoBox, 0.08 * Math.hypot(geoBox.x1, geoBox.y1) + 0.5 * fontPx);
@@ -210,9 +237,17 @@ export function render(scene: Scene): RenderResult {
   const boxes: Box[] = [];
   const texts: string[] = [];
   const sceneC = centroid(scene.points.length ? scene.points.map((p) => S(p.p)) : [v(geoBox.x1 / 2, geoBox.y1 / 2)]);
+  // Nhãn nằm trên vùng tô (gạch sọc, chấm...) được lót nền trắng để đọc rõ khi in
+  const tinted = scene.fills.filter((fl) => fl.style !== "white").map((fl) => fl.rings.map((rg) => rg.map(S)));
+  const inTint = (q: Vec): boolean => tinted.some((rings) => rings.filter((rg) => inRing(q, rg)).length % 2 === 1);
+  const knock: string[] = [];
   const placeText = (center: Vec, text: string, italic: boolean): void => {
     const { w, h } = textSize(text, fontPx, italic);
     boxes.push({ x0: center.x - w / 2, y0: center.y - h / 2, x1: center.x + w / 2, y1: center.y + h / 2 });
+    const kx = w / 2 + 0.18 * fontPx, ky = h / 2 + 0.14 * fontPx;
+    if ([v(0, 0), v(-kx, -ky), v(kx, -ky), v(kx, ky), v(-kx, ky)].some((o) => inTint(add(center, o)))) {
+      knock.push(`<rect x="${f(center.x - kx)}" y="${f(center.y - ky)}" width="${f(2 * kx)}" height="${f(2 * ky)}" fill="#fff" stroke="none"/>`);
+    }
     // Tên điểm kiểu F1, A2' viết chỉ số dưới: F₁, A₂'
     const m = italic ? /^([A-Za-z]+)(\d+)('*)$/.exec(text) : null;
     const body = m
@@ -348,15 +383,11 @@ export function render(scene: Scene): RenderResult {
   for (const sp of samples) vb = union(vb, { x0: sp.x, y0: sp.y, x1: sp.x, y1: sp.y });
   for (const b of boxes) vb = union(vb, b);
   vb = expand(vb, 4);
-  const W = vb.x1 - vb.x0, H = vb.y1 - vb.y0;
-  const widthCm = W / PX_PER_CM, heightCm = H / PX_PER_CM;
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${f(widthCm)}cm" height="${f(heightCm)}cm" ` +
-    `viewBox="${f(vb.x0)} ${f(vb.y0)} ${f(W)} ${f(H)}">\n` +
+  const content =
     (defs.length ? `<defs>${defs.join("")}</defs>\n` : "") +
-    [...fillParts, ...body.filter(Boolean), ...marks, ...dots, ...texts].join("\n") +
-    `\n</svg>\n`;
-  return { svg, widthCm, heightCm };
+    [...fillParts, ...knock, ...body.filter(Boolean), ...marks, ...dots, ...texts].join("\n");
+  return { vb, content };
+  }
 }
 
 function textSize(text: string, fontPx: number, italic: boolean): { w: number; h: number } {
@@ -369,6 +400,15 @@ function textSize(text: string, fontPx: number, italic: boolean): { w: number; h
     else w += 0.56;
   }
   return { w: w * fontPx * (italic ? 0.98 : 1), h: fontPx * 0.78 };
+}
+
+function inRing(q: Vec, rg: Vec[]): boolean {
+  let inside = false;
+  for (let i = 0, j = rg.length - 1; i < rg.length; j = i++) {
+    const a = rg[i], b = rg[j];
+    if ((a.y > q.y) !== (b.y > q.y) && q.x < ((b.x - a.x) * (q.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
 }
 
 function union(a: Box, b: Box): Box {

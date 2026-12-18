@@ -401,3 +401,24 @@ test("các mẫu tô đen trắng mới có trong SVG", () => {
   const { svg } = renderSource("A = (0,0); B = (2,0); C = (2,2); D = (0,2)\nfill A B C dots\nfill A C D cross\nfill A B D rhatch");
   for (const id of ["dots", "cross", "rhatch"]) assert.match(svg, new RegExp(`<pattern id="${id}"`));
 });
+
+test("độ rộng ra đúng bằng width, kể cả hình cao và hình có nhãn dài", () => {
+  const cases = [
+    "width 7 cm\nfont 9.5 pt\ntriangle A B C base 12 height 6 apex 0.38\nM = on B C 1/3\nseg A M",
+    "width 8 cm\nfont 9.5 pt\nA = (0, 18); B = (16, 18); C = (16, 11); D = (28, 11); E = (28, 0); F = (0, 0)\npolygon A B C D E F\nlabel A B \"16 m\"; label F A \"18 m\"; label D E \"11 m\"",
+    "width 5 cm\nrect A B C D size 2 12",
+  ];
+  for (const src of cases) {
+    const want = Number(/width (\S+) cm/.exec(src)![1]);
+    const r = renderSource(src);
+    near(r.widthCm, want, 0.01);
+    assert.match(r.svg, new RegExp(`width="${want}cm"`));
+  }
+});
+
+test("nhãn nằm trên vùng gạch sọc có nền trắng, nhãn ngoài vùng tô thì không", () => {
+  const hatched = renderSource('rect A B C D size 12 8\nM = midpoint B C\nfill A M D hatch\nmeasure area A M D unit "cm"').svg;
+  assert.equal((hatched.match(/<rect [^>]*fill="#fff"/g) ?? []).length, 1);
+  const plain = renderSource('rect A B C D size 12 8\nlabel A B "12 cm"').svg;
+  assert.equal((plain.match(/<rect [^>]*fill="#fff"/g) ?? []).length, 0);
+});
