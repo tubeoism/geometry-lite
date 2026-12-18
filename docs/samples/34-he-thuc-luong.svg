@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="7.31cm" height="4.12cm" viewBox="-19.05 -20 276.46 155.69">
-<path d="M85.81,0L0,114.41L238.36,114.41Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M85.81,0L85.81,114.41" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M80.53,7.04L87.57,12.32L92.85,5.28" stroke="#000" stroke-width="1" fill="none"/>
-<path d="M85.81,105.61L94.61,105.61L94.61,114.41" stroke="#000" stroke-width="1" fill="none"/>
-<text x="42.91" y="130.89" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">1,8</text>
-<text x="162.09" y="130.89" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">3,2</text>
-<text x="-9.87" y="123.94" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">B</text>
-<text x="248.24" y="123.94" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">C</text>
-<text x="85.81" y="129.61" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">H</text>
-<text x="85.81" y="-4.32" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">A</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="8cm" height="4.45cm" viewBox="-19.05 -20 302.36 168.13">
+<path d="M95.13,0L0,126.85L264.26,126.85Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M95.13,0L95.13,126.85" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M89.85,7.04L96.89,12.32L102.17,5.28" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M95.13,118.05L103.93,118.05L103.93,126.85" stroke="#000" stroke-width="1" fill="none"/>
+<text x="47.57" y="143.33" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">1,8</text>
+<text x="179.7" y="143.33" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">3,2</text>
+<text x="-9.87" y="136.38" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">B</text>
+<text x="274.14" y="136.38" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">C</text>
+<text x="95.13" y="142.05" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">H</text>
+<text x="95.13" y="-4.32" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">A</text>
 </svg>

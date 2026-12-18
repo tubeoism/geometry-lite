@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="7.75cm" height="5.26cm" viewBox="-17.37 -21.28 293.01 198.62">
-<path d="M0,0L238.36,79.45L0,158.91Z" fill="#d9d9d9" fill-rule="evenodd" stroke="none"/>
-<path d="M0,0L238.36,0L238.36,158.91L0,158.91Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M0,0L238.36,79.45" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M0,158.91L238.36,79.45" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M8.8,158.91L8.8,150.11L0,150.11" stroke="#000" stroke-width="1" fill="none"/>
-<path d="M233.56,39.73L243.16,39.73" stroke="#000" stroke-width="1.1" fill="none"/>
-<path d="M233.56,119.18L243.16,119.18" stroke="#000" stroke-width="1.1" fill="none"/>
-<text x="119.18" y="-5.6" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">12 cm</text>
-<text x="257.4" y="61.06" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">8 cm</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="8cm" height="5.42cm" viewBox="-17.37 -21.28 302.36 204.86">
+<path d="M0,0L247.71,82.57L0,165.14Z" fill="#d9d9d9" fill-rule="evenodd" stroke="none"/>
+<path d="M0,0L247.71,0L247.71,165.14L0,165.14Z" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0,0L247.71,82.57" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0,165.14L247.71,82.57" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M8.8,165.14L8.8,156.34L0,156.34" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M242.91,41.29L252.51,41.29" stroke="#000" stroke-width="1.1" fill="none"/>
+<path d="M242.91,123.86L252.51,123.86" stroke="#000" stroke-width="1.1" fill="none"/>
+<text x="123.86" y="-5.6" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">12 cm</text>
+<text x="266.75" y="63.24" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" text-anchor="middle" fill="#000">8 cm</text>
 <text x="-8.2" y="-2.76" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">A</text>
-<text x="246.56" y="-2.76" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">B</text>
-<text x="246.56" y="172.54" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">C</text>
-<text x="-8.2" y="172.54" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">D</text>
-<text x="247.06" y="84.89" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">M</text>
+<text x="255.91" y="-2.76" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">B</text>
+<text x="255.91" y="178.78" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">C</text>
+<text x="-8.2" y="178.78" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">D</text>
+<text x="256.41" y="88.01" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">M</text>
 </svg>

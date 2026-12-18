@@ -1,18 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="6.52cm" height="4.38cm" viewBox="-4 -18.56 246.36 165.57">
-<circle cx="71.51" cy="71.51" r="71.51" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="190.69" cy="71.51" r="47.67" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M85.81,1.44L200.22,24.8" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M71.51,71.51L190.69,71.51" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M71.51,71.51L85.81,1.44" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M190.69,71.51L200.22,24.8" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M84.05,10.07L92.67,11.83L94.43,3.2" stroke="#000" stroke-width="1" fill="none"/>
-<path d="M191.6,23.04L189.84,31.66L198.46,33.42" stroke="#000" stroke-width="1" fill="none"/>
-<circle cx="71.51" cy="71.51" r="2.2" fill="#000"/>
-<circle cx="190.69" cy="71.51" r="2.2" fill="#000"/>
-<circle cx="143.02" cy="71.51" r="2.2" fill="#000"/>
-<text x="63.31" y="85.14" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">O</text>
-<text x="199.98" y="86.24" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">O'</text>
-<text x="134.82" y="85.14" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">A</text>
-<text x="85.81" y="-2.88" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">B</text>
-<text x="204.54" y="19.83" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">C</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="8cm" height="5.26cm" viewBox="-4 -18.22 302.36 198.83">
+<circle cx="88.31" cy="88.31" r="88.31" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="235.49" cy="88.31" r="58.87" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M105.97,1.78L247.26,30.63" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M88.31,88.31L235.49,88.31" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M88.31,88.31L105.97,1.78" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M235.49,88.31L247.26,30.63" stroke="#000" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M104.21,10.41L112.83,12.17L114.59,3.54" stroke="#000" stroke-width="1" fill="none"/>
+<path d="M238.64,28.87L236.88,37.49L245.5,39.25" stroke="#000" stroke-width="1" fill="none"/>
+<circle cx="88.31" cy="88.31" r="2.2" fill="#000"/>
+<circle cx="235.49" cy="88.31" r="2.2" fill="#000"/>
+<circle cx="176.62" cy="88.31" r="2.2" fill="#000"/>
+<text x="80.11" y="101.94" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">O</text>
+<text x="244.78" y="103.04" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">O'</text>
+<text x="168.42" y="101.94" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">A</text>
+<text x="105.97" y="-2.54" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">B</text>
+<text x="251.58" y="25.66" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">C</text>
 </svg>

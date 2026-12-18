@@ -1,11 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="6.52cm" height="5.12cm" viewBox="-4 -4 246.36 193.39">
-<path d="M26.48,158.91L185.39,158.91L185.39,79.45L105.94,79.45L105.94,26.48L26.48,26.48Z" fill="#eeeeee" fill-rule="evenodd" stroke="none"/>
-<path d="M0,185.39V0M26.48,185.39V0M52.97,185.39V0M79.45,185.39V0M105.94,185.39V0M132.42,185.39V0M158.91,185.39V0M185.39,185.39V0M211.88,185.39V0M238.36,185.39V0M0,185.39H238.36M0,158.91H238.36M0,132.42H238.36M0,105.94H238.36M0,79.45H238.36M0,52.97H238.36M0,26.48H238.36M0,0H238.36" stroke="#9a9a9a" stroke-width="0.6" fill="none"/>
-<path d="M26.48,158.91L185.39,158.91L185.39,79.45L105.94,79.45L105.94,26.48L26.48,26.48Z" stroke="#000" stroke-width="2.1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="18.29" y="172.54" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">A</text>
-<text x="193.59" y="172.54" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">B</text>
-<text x="193.59" y="76.7" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">C</text>
-<text x="97.74" y="93.09" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">D</text>
-<text x="114.13" y="23.73" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">E</text>
-<text x="18.29" y="23.73" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">F</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="8cm" height="6.27cm" viewBox="-4 -4 302.36 236.95">
+<path d="M32.71,196.24L228.95,196.24L228.95,98.12L130.83,98.12L130.83,32.71L32.71,32.71Z" fill="#eeeeee" fill-rule="evenodd" stroke="none"/>
+<rect x="114.58" y="97.84" width="16.11" height="16.96" fill="#fff" stroke="none"/>
+<path d="M0,228.95V0M32.71,228.95V0M65.41,228.95V0M98.12,228.95V0M130.83,228.95V0M163.53,228.95V0M196.24,228.95V0M228.95,228.95V0M261.66,228.95V0M294.36,228.95V0M0,228.95H294.36M0,196.24H294.36M0,163.53H294.36M0,130.83H294.36M0,98.12H294.36M0,65.41H294.36M0,32.71H294.36M0,0H294.36" stroke="#9a9a9a" stroke-width="0.6" fill="none"/>
+<path d="M32.71,196.24L228.95,196.24L228.95,98.12L130.83,98.12L130.83,32.71L32.71,32.71Z" stroke="#000" stroke-width="2.1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="24.51" y="209.88" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">A</text>
+<text x="237.14" y="209.88" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">B</text>
+<text x="237.14" y="95.36" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">C</text>
+<text x="122.63" y="111.76" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">D</text>
+<text x="139.02" y="29.95" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">E</text>
+<text x="24.51" y="29.95" font-family="Times New Roman, Times, Liberation Serif, Tinos, Nimbus Roman, serif" font-size="16" font-style="italic" text-anchor="middle" fill="#000">F</text>
 </svg>
