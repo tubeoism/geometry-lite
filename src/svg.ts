@@ -307,6 +307,20 @@ export function render(scene: Scene): RenderResult {
         if (score < best) { best = score; pick = cand; }
       }
     }
+    // Không chỗ nào sát cạnh mà sạch nét (thường là cạnh ngắn hơn nhãn, kẹp giữa hai nét như bề rộng
+    // lối đi giữa hai đường tròn): thử đặt xa hơn theo pháp tuyến, rồi nối dài ra ngoài hai đầu cạnh.
+    if (best >= 4) {
+      // [điểm neo, hướng, khoảng cách (theo cỡ chữ), điểm phạt]
+      const extra: [Vec, Vec, number, number][] = [
+        [mid, n, 0.8, 4], [mid, mul(n, -1), 0.8, 6], [mid, n, 1.4, 5], [mid, mul(n, -1), 1.4, 7],
+        [b, dir, 0.3, 3], [a, mul(dir, -1), 0.3, 4],
+      ];
+      for (const [at, side, gap, cost] of extra) {
+        const cand = boxAt(at, side, w, h, gap * fontPx);
+        const score = hits(cand.b) + reserved(cand.b) * 20 + cost;
+        if (score < best) { best = score; pick = cand; }
+      }
+    }
     placeText(pick.c, t.text, false);
   }
   // 5b) Nhãn chữ gắn với điểm

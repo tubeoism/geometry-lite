@@ -519,3 +519,22 @@ test("sơ đồ chuyển động: quãng đường, mốc, mũi tên xe đen tr�
   assert.throws(() => run('motion\nstop A 0\nstop B 1\ndistance A D "5 km"'), /Dòng 4: chưa có mốc "D"/);
   assert.throws(() => run('motion\nstop A 0\nstop B 1\nmover "X" from 0 up'), /left.*right/);
 });
+
+test("nhãn độ dài của cạnh ngắn kẹp giữa hai nét không bị nét đè lên", () => {
+  // lối đi rộng 1 m giữa hai đường tròn bán kính 5 m và 6 m (đề 45 kho đề lớp 5)
+  const src = "width 8.5 cm\nfont 9.5 pt\nrect A B C D size 30 20\nO = center A B C D\nc1 = circle center O radius 5\n" +
+    "c2 = circle center O radius 6\nfill circle c2 minus circle c1 hatch\nP = on c1 angle 0\nQ = on c2 angle 0\nseg O P\nseg P Q\n" +
+    "dot O\nhide A; hide B; hide C; hide D; hide P; hide Q\nlabelpos O sw\nlabel O P \"5 m\"\nlabel P Q \"1 m\"\n" +
+    "label D C \"30 m\"; label A D \"20 m\"";
+  const svg = renderSource(src).svg;
+  const circles = [...svg.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)" r="([\d.]+)" stroke/g)].map((m) => m.slice(1).map(Number));
+  assert.equal(circles.length, 2);
+  const tm = /<text x="([\d.-]+)" y="([\d.-]+)" font-family="[^"]*" font-size="([\d.]+)"[^>]*>1 m<\/text>/.exec(svg);
+  assert.ok(tm, "có nhãn 1 m");
+  const [x, yb, fs] = tm.slice(1).map(Number);
+  const y = yb - 0.34 * fs, hw = 0.85 * fs, hh = 0.5 * fs;
+  for (const [cx, cy, r] of circles) {
+    const inside = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([dx, dy]) => Math.hypot(x + dx - cx, y + dy - cy) < r);
+    assert.ok(inside.every((b) => b === inside[0]), `nhãn 1 m cắt đường tròn bán kính ${r}`);
+  }
+});
